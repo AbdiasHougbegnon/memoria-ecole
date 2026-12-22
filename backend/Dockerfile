@@ -7,7 +7,8 @@ RUN mvn -B package -DskipTests
 
 FROM eclipse-temurin:21-jre-alpine
 WORKDIR /app
-RUN apk add --no-cache curl
+# upgrade : l'image de base peut etre en retard sur les correctifs Alpine.
+RUN apk upgrade --no-cache && apk add --no-cache curl
 
 # Agent Java OpenTelemetry : auto-instrumentation par bytecode au demarrage
 # JVM (HTTP entrant Spring MVC, JDBC, Tomcat...), zero changement de code

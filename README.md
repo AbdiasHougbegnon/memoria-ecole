@@ -51,7 +51,7 @@ de la matière, correction de travaux papier photographiés.
 
 ## Stack
 
-**Backend** — Java 21, Spring Boot 3.3, PostgreSQL, Spring Security (JWT), Maven.
+**Backend** — Java 21, Spring Boot 3.5, PostgreSQL, Spring Security (JWT), Maven.
 **Frontend** — React 19, TypeScript, Vite, Tailwind CSS.
 **IA / Cloud** — Azure Speech (transcription + synthèse vocale), Azure OpenAI (résumés, QCM,
 exercices, tuteur vocal, embeddings), Azure Document Intelligence (extraction de PDF et
