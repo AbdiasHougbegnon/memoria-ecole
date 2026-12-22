@@ -40,7 +40,8 @@ public class Utilisateur {
     private ModuleMemoria module;
 
     // Accorde uniquement via la liste memoria.admin.emails-autorises (voir
-    // AuthService et AdminBootstrapRunner) -- jamais de promotion en libre-service.
+    // AuthService et AdminBootstrapRunner) ou le code de premiere installation
+    // (voir PremierAdminService) -- jamais de promotion en libre-service.
     @Column(name = "est_admin", nullable = false)
     private boolean estAdmin;
 

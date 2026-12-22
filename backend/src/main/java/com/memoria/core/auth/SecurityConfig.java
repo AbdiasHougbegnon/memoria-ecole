@@ -1,15 +1,18 @@
 package com.memoria.core.auth;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
+import jakarta.servlet.DispatcherType;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
 @Configuration
@@ -44,8 +47,18 @@ public class SecurityConfig {
         http
                 .csrf(csrf -> csrf.disable())
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                // Jeton absent, invalide ou expire : 401 (Spring Security repond 403
+                // par defaut). Le frontend s'appuie dessus pour renvoyer vers la
+                // connexion ; 403 reste reserve a un compte connecte sans le droit requis.
+                .exceptionHandling(exceptions -> exceptions
+                        .authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
                 .authorizeHttpRequests(authorize -> authorize
+                        // Redirection interne vers /error (validation 400, erreur 500...) :
+                        // le filtre JWT ne s'y rejoue pas. Sans cette ligne, toute erreur
+                        // serveur deviendrait un 401 et deconnecterait l'utilisateur.
+                        .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/auth/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/auth/premier-admin").permitAll()
                         // Sonde de sante Docker/orchestrateur (pas de compte pour verifier
                         // qu'un conteneur repond).
                         .requestMatchers("/actuator/health").permitAll()
@@ -74,8 +87,9 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/v1/ecole/inscription").permitAll()
 
                         // Role admin (phase 20) : effacement RGPD au nom d'autrui + consultation
-                        // du journal RGPD -- accorde uniquement via memoria.admin.emails-autorises
-                        // (voir AuthService/AdminBootstrapRunner), jamais en libre-service.
+                        // du journal RGPD -- accorde uniquement par l'operateur de l'instance, via
+                        // memoria.admin.emails-autorises ou le code de premiere installation (voir
+                        // AuthService/AdminBootstrapRunner/PremierAdminService), jamais en libre-service.
                         .requestMatchers("/api/v1/admin/**").hasAuthority("ROLE_ADMIN")
 
                         // Ecole uniquement

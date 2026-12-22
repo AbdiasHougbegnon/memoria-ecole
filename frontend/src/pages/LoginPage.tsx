@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { connecter, ErreurApi, inscrireEcole, obtenirOptionsInscriptionEcole } from '../api'
+import { useNavigate, useSearchParams } from 'react-router-dom'
+import { connecter, creerPremierAdmin, ErreurApi, inscrireEcole, obtenirOptionsInscriptionEcole, premierAdminDisponible } from '../api'
 import { enregistrerSession } from '../auth'
 import type { OptionInscription } from '../types'
 
-function messageErreur(e: unknown, mode: 'connexion' | 'inscription'): string {
+type Mode = 'connexion' | 'inscription' | 'premier-admin'
+
+function messageErreur(e: unknown, mode: Mode): string {
   if (e instanceof TypeError) {
     return 'Impossible de joindre le serveur. Verifie que le backend est demarre.'
   }
@@ -15,10 +17,16 @@ function messageErreur(e: unknown, mode: 'connexion' | 'inscription'): string {
     if (mode === 'inscription' && e.status === 409 && e.message.includes('ecole/inscription')) {
       return "Cette combinaison annee/filiere/specialite n'est pas encore disponible. Contacte ton etablissement."
     }
-    if (mode === 'inscription' && e.status === 409) {
+    if (mode === 'premier-admin' && e.status === 403) {
+      return "Code d'installation incorrect. Verifie les journaux du serveur (le code change a chaque demarrage)."
+    }
+    if (mode === 'premier-admin' && e.status === 410) {
+      return 'Un administrateur existe deja. Connecte-toi avec son compte.'
+    }
+    if (mode !== 'connexion' && e.status === 409) {
       return 'Cet email est deja utilise.'
     }
-    if (mode === 'inscription' && e.status === 400) {
+    if (mode !== 'connexion' && e.status === 400) {
       return 'Email invalide ou mot de passe trop court (8 caracteres minimum).'
     }
     if (mode === 'inscription' && e.status === 403) {
@@ -29,7 +37,7 @@ function messageErreur(e: unknown, mode: 'connexion' | 'inscription'): string {
 }
 
 export function LoginPage() {
-  const [mode, setMode] = useState<'connexion' | 'inscription'>('connexion')
+  const [mode, setMode] = useState<Mode>('connexion')
   const [email, setEmail] = useState('')
   const [motDePasse, setMotDePasse] = useState('')
   const [erreur, setErreur] = useState<string | null>(null)
@@ -38,8 +46,16 @@ export function LoginPage() {
   const [anneeAcademique, setAnneeAcademique] = useState('')
   const [filiere, setFiliere] = useState('')
   const [specialite, setSpecialite] = useState('')
+  const [premierAdminPossible, setPremierAdminPossible] = useState(false)
+  const [codeInstallation, setCodeInstallation] = useState('')
+  const [parametres] = useSearchParams()
+  const sessionExpiree = parametres.has('expiree')
   const navigate = useNavigate()
   const inscription = mode === 'inscription'
+
+  useEffect(() => {
+    premierAdminDisponible().then(setPremierAdminPossible).catch(() => {})
+  }, [])
 
   // Le fichier importe par l'etablissement (voir docs/phases/phase-17a-import-matieres.md)
   // peuple ces options -- recuperees uniquement quand elles deviennent utiles,
@@ -70,6 +86,13 @@ export function LoginPage() {
     setErreur(null)
     setEnCours(true)
     try {
+      if (mode === 'premier-admin') {
+        enregistrerSession(await creerPremierAdmin(codeInstallation, email, motDePasse))
+        // Etape suivante d'une installation neuve : sans classe importee,
+        // personne d'autre ne peut s'inscrire.
+        navigate('/import-matieres')
+        return
+      }
       const auth = mode === 'connexion'
         ? await connecter(email, motDePasse)
         : await inscrireEcole(email, motDePasse, anneeAcademique, filiere, specialite)
@@ -103,7 +126,7 @@ export function LoginPage() {
       <div className="flex flex-1 items-center justify-center p-10">
         <div className="w-full max-w-sm">
           <h1 className="mb-1 text-2xl font-bold tracking-tight">
-            {mode === 'connexion' ? 'Connexion' : 'Creer un compte'}
+            {mode === 'connexion' ? 'Connexion' : inscription ? 'Creer un compte' : 'Premier administrateur'}
           </h1>
           <p className="mb-7 text-sm" style={{ color: 'var(--color-ink-muted)' }}>Memoria Ecole</p>
 
@@ -129,6 +152,12 @@ export function LoginPage() {
             </button>
           </div>
 
+          {sessionExpiree && mode === 'connexion' && (
+            <p className="mb-4 rounded-lg px-3.5 py-2.5 text-sm" style={{ background: 'var(--color-warn-wash)' }}>
+              Ta session a expire. Reconnecte-toi pour continuer.
+            </p>
+          )}
+
           <form onSubmit={soumettre} className="flex flex-col gap-3">
             <input
               type="email"
@@ -149,6 +178,23 @@ export function LoginPage() {
               className="rounded-lg border px-3.5 py-2.5 text-sm outline-none"
               style={{ borderColor: 'var(--color-border-soft)', background: '#FCFBF9' }}
             />
+            {mode === 'premier-admin' && (
+              <>
+                <input
+                  type="text"
+                  required
+                  autoComplete="off"
+                  placeholder="Code d'installation"
+                  value={codeInstallation}
+                  onChange={(e) => setCodeInstallation(e.target.value)}
+                  className="rounded-lg border px-3.5 py-2.5 text-sm outline-none"
+                  style={{ borderColor: 'var(--color-border-soft)', background: '#FCFBF9' }}
+                />
+                <p className="text-xs" style={{ color: 'var(--color-ink-muted)' }}>
+                  Ce code est ecrit dans les journaux du serveur au demarrage (docker compose logs backend).
+                </p>
+              </>
+            )}
             {inscription && (
               <>
                 <select
@@ -202,6 +248,17 @@ export function LoginPage() {
               {enCours ? 'Patiente...' : mode === 'connexion' ? 'Se connecter' : 'Creer le compte'}
             </button>
           </form>
+
+          {premierAdminPossible && mode !== 'premier-admin' && (
+            <button
+              type="button"
+              onClick={() => { setErreur(null); setMode('premier-admin') }}
+              className="mt-5 text-sm font-semibold"
+              style={{ color: 'var(--color-brand)' }}
+            >
+              Premiere installation ? Creer le compte administrateur
+            </button>
+          )}
         </div>
       </div>
     </div>

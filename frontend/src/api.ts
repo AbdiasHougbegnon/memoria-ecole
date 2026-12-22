@@ -13,6 +13,14 @@ export class ErreurApi extends Error {
   }
 }
 
+// Pendant un enregistrement, quitter la page perdrait l'audio pas encore envoye :
+// Recorder gere alors lui-meme la reconnexion, sans redirection.
+let redirectionSuspendue = false
+
+export function suspendreRedirectionConnexion(suspendue: boolean): void {
+  redirectionSuspendue = suspendue
+}
+
 async function appelApi(chemin: string, options: RequestInit = {}): Promise<Response> {
   const token = obtenirToken()
   const headers = new Headers(options.headers)
@@ -20,9 +28,9 @@ async function appelApi(chemin: string, options: RequestInit = {}): Promise<Resp
     headers.set('Authorization', `Bearer ${token}`)
   }
   const reponse = await fetch(chemin, { ...options, headers })
-  if (reponse.status === 401) {
+  if (reponse.status === 401 && !redirectionSuspendue) {
     deconnecter()
-    window.location.href = '/connexion'
+    window.location.href = '/connexion?expiree=1'
     throw new Error('Session expiree, reconnexion necessaire')
   }
   return reponse
@@ -52,6 +60,22 @@ export async function inscrireEcole(
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ email, motDePasse, anneeAcademique, filiere, specialite }),
+    }),
+  )
+  return reponse.json()
+}
+
+export async function premierAdminDisponible(): Promise<boolean> {
+  const reponse = await verifierReponse(await fetch('/api/v1/auth/premier-admin'))
+  return (await reponse.json()).disponible
+}
+
+export async function creerPremierAdmin(code: string, email: string, motDePasse: string): Promise<AuthResponse> {
+  const reponse = await verifierReponse(
+    await fetch('/api/v1/auth/premier-admin', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ code, email, motDePasse }),
     }),
   )
   return reponse.json()

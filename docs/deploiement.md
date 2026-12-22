@@ -21,7 +21,8 @@ docker compose up --build
 `speaker-service` (jamais publié — voir §3), `frontend` (nginx, publié sur `:80`,
 sert le build React et fait suivre `/api/*` vers `backend`).
 
-Tester : ouvrir `http://localhost/connexion`, s'inscrire, enregistrer une session
+Tester : ouvrir `http://localhost/connexion`, créer le premier compte avec le code
+d'installation (voir README, « Créer le premier compte »), enregistrer une session
 courte, vérifier qu'un document PDF/photo persiste après `docker compose restart backend`
 (preuve que les volumes `memoria_audio_data`/`memoria_documents_data` sont bien
 persistants, pas liés au cycle de vie du conteneur).

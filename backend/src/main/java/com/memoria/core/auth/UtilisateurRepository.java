@@ -16,4 +16,6 @@ public interface UtilisateurRepository extends JpaRepository<Utilisateur, UUID> 
     Optional<Utilisateur> findByEmailIgnoreCase(String email);
 
     boolean existsByEmail(String email);
+
+    boolean existsByEstAdminTrue();
 }
