@@ -51,7 +51,7 @@ de la matière, correction de travaux papier photographiés.
 
 ## Stack
 
-**Backend** — Java 21, Spring Boot 3.3, PostgreSQL, Spring Security (JWT), Maven.
+**Backend** — Java 21, Spring Boot 3.5, PostgreSQL, Spring Security (JWT), Maven.
 **Frontend** — React 19, TypeScript, Vite, Tailwind CSS.
 **IA / Cloud** — Azure Speech (transcription + synthèse vocale), Azure OpenAI (résumés, QCM,
 exercices, tuteur vocal, embeddings), Azure Document Intelligence (extraction de PDF et
@@ -68,17 +68,49 @@ AI Search) sont optionnelles pour explorer le code — les fonctionnalités IA s
 proprement (log + message clair) si elles sont absentes, le reste de l'application
 fonctionne normalement.
 
-```bash
-cp .env.example .env   # renseigner les clés Azure si disponibles, sinon laisser vide
-docker compose up --build postgres backend frontend speaker-service
-```
+1. Créer le fichier de configuration :
+
+   ```bash
+   cp .env.example .env
+   ```
+
+2. Renseigner dans `.env` les **deux variables obligatoires** (sans elles, `docker compose`
+   refuse de démarrer) :
+
+   - `MEMORIA_JWT_SECRET` : secret de signature des connexions, aléatoire, 32 caractères minimum ;
+   - `GF_SECURITY_ADMIN_PASSWORD` : mot de passe Grafana de votre choix (requis même si Grafana
+     n'est pas lancé).
+
+   Pour générer le secret, sous Linux, macOS ou Git Bash :
+
+   ```bash
+   openssl rand -hex 32
+   ```
+
+   Sous Windows PowerShell :
+
+   ```powershell
+   $b = New-Object byte[] 32; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b); -join ($b | ForEach-Object { $_.ToString('x2') })
+   ```
+
+   Les clés Azure peuvent rester vides.
+
+3. Démarrer :
+
+   ```bash
+   docker compose up --build postgres backend frontend speaker-service
+   ```
 
 L'application est servie sur `http://localhost` (le backend n'est jamais exposé
 directement, uniquement via le reverse proxy nginx du frontend).
 
-Développement backend/frontend séparé (sans Docker) :
+Développement backend/frontend séparé (base PostgreSQL dans Docker, `.env` rempli comme
+ci-dessus). Maven ne lit pas `.env` : la variable doit être définie dans le terminal
+(sous PowerShell : `$env:MEMORIA_JWT_SECRET = "<secret>"`).
 
 ```bash
+docker compose up -d postgres           # port 5433
+export MEMORIA_JWT_SECRET="<secret>"
 cd backend && mvn spring-boot:run       # port 8080
 cd frontend && npm install && npm run dev   # port 5173
 ```

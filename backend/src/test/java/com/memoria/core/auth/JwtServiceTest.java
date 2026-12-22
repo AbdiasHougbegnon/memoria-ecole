@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Test;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class JwtServiceTest {
 
@@ -62,6 +63,30 @@ class JwtServiceTest {
 
         assertThat(resultat).isPresent();
         assertThat(resultat.get().module()).isEqualTo(ModuleMemoria.ECOLE);
+    }
+
+    @Test
+    void constructeur_refuse_un_secret_absent() {
+        for (String secret : new String[]{null, "", "   "}) {
+            assertThatThrownBy(() -> new JwtService(secret, 24))
+                    .isInstanceOf(IllegalStateException.class)
+                    .hasMessageContaining("obligatoire");
+        }
+    }
+
+    @Test
+    void constructeur_refuse_lancien_secret_par_defaut_public() {
+        assertThatThrownBy(() -> new JwtService("dev-secret-a-remplacer-en-production-32chars-minimum", 24))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("publique");
+    }
+
+    @Test
+    void constructeur_refuse_un_secret_de_moins_de_32_caracteres() {
+        assertThatThrownBy(() -> new JwtService("a".repeat(31), 24))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("trop court");
+        assertThat(new JwtService("a".repeat(32), 24)).isNotNull();
     }
 
     @Test

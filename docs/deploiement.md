@@ -11,7 +11,7 @@ Depuis la racine du repo :
 
 ```
 cp .env.example .env
-# renseigner .env : au minimum MEMORIA_JWT_SECRET en production ;
+# renseigner .env : MEMORIA_JWT_SECRET et GF_SECURITY_ADMIN_PASSWORD, obligatoires ;
 # les cles Azure sont optionnelles, le backend degrade gracieusement si vides.
 docker compose up --build
 ```
@@ -30,8 +30,9 @@ persistants, pas liés au cycle de vie du conteneur).
 
 Voir `.env.example` pour la liste complète. Toutes les clés Azure sont optionnelles
 (dégradation gracieuse déjà gérée par le code — log + fonctionnalité désactivée,
-jamais de crash au démarrage). Seule `MEMORIA_JWT_SECRET` est obligatoire en
-production (valeur aléatoire, 32 caractères minimum).
+jamais de crash au démarrage). Deux variables sont obligatoires, y compris en local :
+`MEMORIA_JWT_SECRET` (valeur aléatoire, 32 caractères minimum — le backend refuse de
+démarrer sinon) et `GF_SECURITY_ADMIN_PASSWORD`.
 
 ## 3. Sécurité : speaker-service jamais exposé
 

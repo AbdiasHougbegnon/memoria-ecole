@@ -18,6 +18,12 @@ import java.util.UUID;
 @Service
 public class JwtService {
 
+    private static final int LONGUEUR_MINIMALE_SECRET_OCTETS = 32;
+
+    // Ancienne valeur par defaut, publiee dans l'historique Git : quiconque la
+    // connait peut forger un jeton admin, elle ne doit plus jamais etre acceptee.
+    private static final String ANCIEN_SECRET_PUBLIC = "dev-secret-a-remplacer-en-production-32chars-minimum";
+
     private final SecretKey cleSignature;
     private final Duration dureeValidite;
 
@@ -25,8 +31,23 @@ public class JwtService {
             @Value("${memoria.jwt.secret}") String secret,
             @Value("${memoria.jwt.expiration-heures}") long expirationHeures
     ) {
+        verifierSecret(secret);
         this.cleSignature = Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
         this.dureeValidite = Duration.ofHours(expirationHeures);
+    }
+
+    private static void verifierSecret(String secret) {
+        if (secret == null || secret.isBlank()) {
+            throw new IllegalStateException("MEMORIA_JWT_SECRET est obligatoire : definir une valeur "
+                    + "aleatoire d'au moins 32 caracteres (voir README.md, section Lancer le projet).");
+        }
+        if (ANCIEN_SECRET_PUBLIC.equals(secret)) {
+            throw new IllegalStateException("MEMORIA_JWT_SECRET utilise l'ancienne valeur par defaut, "
+                    + "publique : generer une nouvelle valeur aleatoire.");
+        }
+        if (secret.getBytes(StandardCharsets.UTF_8).length < LONGUEUR_MINIMALE_SECRET_OCTETS) {
+            throw new IllegalStateException("MEMORIA_JWT_SECRET est trop court : 32 caracteres minimum.");
+        }
     }
 
     public String genererToken(Utilisateur utilisateur) {

@@ -7,7 +7,7 @@
     <parent>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-parent</artifactId>
-        <version>3.3.5</version>
+        <version>3.5.16</version>
         <relativePath/>
     </parent>
 
@@ -19,6 +19,12 @@
 
     <properties>
         <java.version>21</java.version>
+        <!-- Correctifs de securite plus recents que ceux geres par Spring Boot 3.5.16
+             (alertes Trivy HIGH/CRITICAL). A retirer quand la version geree par
+             Spring Boot sera au moins egale. -->
+        <tomcat.version>10.1.63</tomcat.version>
+        <jackson-bom.version>2.21.10</jackson-bom.version>
+        <postgresql.version>42.7.15</postgresql.version>
         <!-- Couverture de lignes reellement mesuree (mvn verify, 23/07/2026) : 52,6%
              (1268/2412 lignes). Seuil fixe legerement en dessous (baseline honnete,
              pas invente) : toute regression future casse la CI, mais une petite

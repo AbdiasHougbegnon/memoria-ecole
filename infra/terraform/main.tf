@@ -23,25 +23,29 @@ resource "azurerm_network_security_group" "memoria" {
   resource_group_name = azurerm_resource_group.memoria.name
 
   security_rule {
-    name                       = "AllowHTTP"
-    priority                   = 100
-    direction                  = "Inbound"
-    access                     = "Allow"
-    protocol                   = "Tcp"
-    source_port_range          = "*"
-    destination_port_range     = "80"
+    name                   = "AllowHTTP"
+    priority               = 100
+    direction              = "Inbound"
+    access                 = "Allow"
+    protocol               = "Tcp"
+    source_port_range      = "*"
+    destination_port_range = "80"
+    # Serveur web public : ouvert a tous volontairement (jamais pour SSH).
+    #trivy:ignore:AZU-0047
     source_address_prefix      = "*"
     destination_address_prefix = "*"
   }
 
   security_rule {
-    name                       = "AllowHTTPS"
-    priority                  = 110
-    direction                  = "Inbound"
-    access                     = "Allow"
-    protocol                   = "Tcp"
-    source_port_range          = "*"
-    destination_port_range     = "443"
+    name                   = "AllowHTTPS"
+    priority               = 110
+    direction              = "Inbound"
+    access                 = "Allow"
+    protocol               = "Tcp"
+    source_port_range      = "*"
+    destination_port_range = "443"
+    # Serveur web public : ouvert a tous volontairement (jamais pour SSH).
+    #trivy:ignore:AZU-0047
     source_address_prefix      = "*"
     destination_address_prefix = "*"
   }
@@ -81,7 +85,7 @@ resource "azurerm_network_interface" "memoria" {
 }
 
 resource "azurerm_network_interface_security_group_association" "memoria" {
-  network_interface_id     = azurerm_network_interface.memoria.id
+  network_interface_id      = azurerm_network_interface.memoria.id
   network_security_group_id = azurerm_network_security_group.memoria.id
 }
 

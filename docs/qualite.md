@@ -17,6 +17,9 @@ externe (SonarCloud, etc. — voir §5).
 | SpotBugs + FindSecBugs | Analyse statique, dont règles orientées OWASP (injection, crypto faible, secrets en dur...) | `mvn verify` (job `backend`) | Bloque uniquement les findings `High` |
 | GitHub Dependency Review | CVE connus dans les dépendances (Maven/npm/pip), sur les PR | job `dependency-review` (PR uniquement) | Bloque si sévérité ≥ High |
 | `npm audit` | CVE connus dans les dépendances frontend | job `frontend` | Bloque si sévérité ≥ High |
+| Trivy (images) | CVE des paquets système et des bibliothèques Java embarquées, secrets | job `docker` | Bloque si sévérité ≥ High et correctif disponible |
+| Trivy (dépôt) | Secrets commités, Dockerfiles, Terraform | job `trivy-config` | Bloque si sévérité ≥ High |
+| `terraform fmt` / `validate` | Format et validité de `infra/terraform` (jamais de `plan` ni `apply`) | job `terraform` | Bloque à la moindre erreur |
 | `pip-audit` | CVE connus dans `speaker-service/requirements.txt` | job `speaker-service` | Bloque si une vulnérabilité est trouvée |
 
 ## 2. Lire un rapport en local
@@ -43,6 +46,11 @@ cd backend && mvn -B verify
 lambda en méthode synthétique séparée, qu'une annotation posée sur la méthode englobante
 ne couvre pas (piège rencontré sur `SecurityConfig.filterChain`, cf.
 `docs/phases/phase-8-gates-qualite.md`).
+
+**Trivy** : `.trivyignore.yaml` à la racine (`statement` et `expired_at` obligatoires), ou
+commentaire `#trivy:ignore:<ID>` au-dessus de la ligne Terraform concernée. Trivy est lancé
+via son image officielle épinglée par empreinte, pas via son action GitHub : ses tags et
+releases ont été compromis en mars 2026 (GHSA-69fq-xp46-6x23).
 
 ## 4. Pourquoi pas un plugin Maven pour le scan de dépendances Java
 
@@ -84,6 +92,8 @@ tard — ce sont des outils complémentaires, pas mutuellement exclusifs.
 - **Le scan de dépendances Java ne se déclenche que sur les PR**, pas sur un simple push
   sur une branche — limite acceptée de `dependency-review-action` (a besoin d'une base de
   comparaison). `npm audit`/`pip-audit`, eux, tournent à chaque push.
+- **L'image `speaker-service` n'est pas scannée par Trivy** : la CI ne la construit pas
+  (près de 2 Go). Seuls son Dockerfile et ses dépendances Python (`pip-audit`) sont vérifiés.
 - **speaker-service n'a ni lint (ruff/mypy) ni tests ni couverture** — seul le scan de
   dépendances (`pip-audit`) est en place. Ajouter un vrai lint/test suite est un chantier
   séparé, plus lourd (le service n'a aujourd'hui aucun test).
