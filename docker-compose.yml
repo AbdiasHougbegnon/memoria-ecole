@@ -38,10 +38,6 @@ services:
       AZURE_DOCINTEL_KEY: ${AZURE_DOCINTEL_KEY:-}
       AZURE_SEARCH_ENDPOINT: ${AZURE_SEARCH_ENDPOINT:-}
       AZURE_SEARCH_KEY: ${AZURE_SEARCH_KEY:-}
-      MEMORIA_EMAIL_HOST: ${MEMORIA_EMAIL_HOST:-}
-      MEMORIA_EMAIL_PORT: ${MEMORIA_EMAIL_PORT:-587}
-      MEMORIA_EMAIL_USERNAME: ${MEMORIA_EMAIL_USERNAME:-}
-      MEMORIA_EMAIL_PASSWORD: ${MEMORIA_EMAIL_PASSWORD:-}
     volumes:
       - memoria_audio_data:/app/data/audio
       - memoria_documents_data:/app/data/documents

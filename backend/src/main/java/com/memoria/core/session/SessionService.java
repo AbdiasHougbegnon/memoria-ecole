@@ -1,7 +1,5 @@
 package com.memoria.core.session;
 
-import com.memoria.core.auth.Utilisateur;
-import com.memoria.core.auth.UtilisateurRepository;
 import com.memoria.core.couloir.MembreCouloir;
 import com.memoria.core.couloir.MembreCouloirRepository;
 import com.memoria.core.couloir.PasMembreDuCouloirException;
@@ -10,10 +8,7 @@ import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Optional;
-import java.util.Set;
 import java.util.UUID;
 
 @Service
@@ -22,18 +17,15 @@ public class SessionService {
     private final SessionRepository sessionRepository;
     private final ApplicationEventPublisher eventPublisher;
     private final MembreCouloirRepository membreCouloirRepository;
-    private final UtilisateurRepository utilisateurRepository;
 
     public SessionService(
             SessionRepository sessionRepository,
             ApplicationEventPublisher eventPublisher,
-            MembreCouloirRepository membreCouloirRepository,
-            UtilisateurRepository utilisateurRepository
+            MembreCouloirRepository membreCouloirRepository
     ) {
         this.sessionRepository = sessionRepository;
         this.eventPublisher = eventPublisher;
         this.membreCouloirRepository = membreCouloirRepository;
-        this.utilisateurRepository = utilisateurRepository;
     }
 
     public Session creerSession(String titre) {
@@ -114,33 +106,6 @@ public class SessionService {
         return sessionRepository.findAllByOrderByDateCreationDesc();
     }
 
-    // Le createur de la session + les membres de son couloir (si rattachee),
-    // dedupliques, resolus en emails. Utilise pour toute notification liee a
-    // une session (rappels d'engagements, notification de completion) --
-    // partage plutot que duplique, voir RappelEngagementService et
-    // EngagementService.terminer.
-    public List<String> resoudreEmailsParticipants(UUID sessionId) {
-        Optional<Session> session = sessionRepository.findById(sessionId);
-        if (session.isEmpty()) {
-            return List.of();
-        }
-
-        Set<UUID> utilisateurIds = new HashSet<>();
-        if (session.get().getCreateurId() != null) {
-            utilisateurIds.add(session.get().getCreateurId());
-        }
-        if (session.get().getCouloirId() != null) {
-            membreCouloirRepository.findByCouloirId(session.get().getCouloirId())
-                    .forEach(membre -> utilisateurIds.add(membre.getUtilisateurId()));
-        }
-
-        return utilisateurIds.stream()
-                .map(utilisateurRepository::findById)
-                .flatMap(Optional::stream)
-                .map(Utilisateur::getEmail)
-                .toList();
-    }
-
     public Session terminerSession(UUID id, UUID utilisateurId) {
         Session session = obtenirSession(id);
         verifierAccesSession(session, utilisateurId);
@@ -156,8 +121,7 @@ public class SessionService {
     // Point unique de verification d'acces a une session, reutilise par tout
     // service qui mute ou declenche un traitement paye (Azure) sur une
     // session : AudioChunkService, ResumeService, ResumeCoursService,
-    // QcmService, CompteRenduService, EngagementService (via sessionId de
-    // l'engagement). Autorise le createur, tout membre du couloir de
+    // QcmService. Autorise le createur, tout membre du couloir de
     // rattachement, ou n'importe qui si la session est anterieure a
     // l'introduction du createur (createurId null, meme doctrine que
     // listerSessionsVisibles -- voir audit du 2026-07-27).

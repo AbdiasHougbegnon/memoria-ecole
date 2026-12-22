@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { creerSession, envoyerChunk, listerCouloirs, listerMatieresParCouloir, listerNumerosChunksRecus, obtenirSession, obtenirTranscriptions, rattacherMatiereSession, terminerSession } from '../api'
 import { convertirBlobEnWav } from '../audioWav'
-import { obtenirModuleConnecte } from '../auth'
 import { TranscriptionListe } from './TranscriptionListe'
 import type { Couloir, Matiere, TranscriptionSegment } from '../types'
 
@@ -41,7 +40,6 @@ export function Recorder({ onSessionTerminee }: RecorderProps) {
   const [matieres, setMatieres] = useState<Matiere[]>([])
   const [matiereId, setMatiereId] = useState('')
   const [consentementEnregistrement, setConsentementEnregistrement] = useState(false)
-  const estModuleEcole = obtenirModuleConnecte() === 'ECOLE'
   const [connexionInstable, setConnexionInstable] = useState(false)
   const [sessionInterrompue, setSessionInterrompue] = useState<SessionActiveSauvegardee | null>(null)
   const [transcriptions, setTranscriptions] = useState<TranscriptionSegment[]>([])
@@ -51,17 +49,17 @@ export function Recorder({ onSessionTerminee }: RecorderProps) {
     listerCouloirs().then(setCouloirs).catch(() => {})
   }, [])
 
-  // Le select matiere n'a de sens qu'en module Ecole : les matieres importees
+  // Les matieres importees
   // (voir docs/phases/phase-17a-import-matieres.md) sont deja disponibles des
   // qu'un couloir est choisi, sans que l'etudiant n'ait a les saisir.
   useEffect(() => {
     setMatiereId('')
-    if (!estModuleEcole || !couloirId) {
+    if (!couloirId) {
       setMatieres([])
       return
     }
     listerMatieresParCouloir(couloirId).then(setMatieres).catch(() => setMatieres([]))
-  }, [couloirId, estModuleEcole])
+  }, [couloirId])
 
   // Reprise apres fermeture d'onglet/navigateur : une session laissee EN_COURS
   // cote serveur (voir localStorage.setItem dans demarrer()) declenche une
@@ -352,7 +350,7 @@ export function Recorder({ onSessionTerminee }: RecorderProps) {
             />
           </div>
 
-          {(couloirs.length > 0 || (estModuleEcole && matieres.length > 0)) && (
+          {(couloirs.length > 0 || matieres.length > 0) && (
             <div className="mt-3 grid gap-3 sm:grid-cols-2">
               {couloirs.length > 0 && (
                 <div>
@@ -374,7 +372,7 @@ export function Recorder({ onSessionTerminee }: RecorderProps) {
                   </select>
                 </div>
               )}
-              {estModuleEcole && matieres.length > 0 && (
+              {matieres.length > 0 && (
                 <div>
                   <label className="mb-1.5 block text-xs font-semibold" style={{ color: 'var(--color-ink-muted)' }}>
                     Matiere

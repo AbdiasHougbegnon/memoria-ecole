@@ -10,9 +10,8 @@ Until then, treat `memoria-master-prompt.md` as the source of truth for all prod
 
 ## What Memoria is
 
-A platform that records sessions (meetings, classes, conferences), then transcribes, diarizes, summarizes, and makes them semantically searchable over time, with minimal setup. Two products share one engine:
+A platform that records sessions (meetings, classes, conferences), then transcribes, diarizes, summarizes, and makes them semantically searchable over time, with minimal setup. This repository holds one product on top of a shared engine (the Entreprise product was removed; only `memoria-master-prompt.md` and `docs/phases/` still mention it, as history):
 
-- **Memoria Entreprise** — meeting minutes, action-item tracking with human confirmation, historical decision search.
 - **Memoria École** — course summaries, class "couloirs" (shared spaces per cohort), an interactive voice tutor (advanced phase).
 
 ## Non-negotiable architecture rules
@@ -30,10 +29,9 @@ These apply to any code written in this repo, from Phase 2 onward (Phase 1 = sin
 ## Engine vs. product layers
 
 - **Engine (shared, product-agnostic)**: audio capture via 30s streaming chunks (zero data loss), real-time transcription + speaker diarization, post-session summaries, automatic topic-based session grouping via embeddings ("fils de mémoire"), semantic search returning exact passage + timestamp, multi-tenant data isolation, lightweight visual capture (photos/PDF slides, not continuous video).
-- **Entreprise layer**: decisions, engagements/tasks, deadlines, owners, projects, clients.
 - **École layer**: notions, définitions, exercices, matières, séances, promotions.
 
-Never encode Entreprise/École-specific concepts into the engine layer.
+Never encode École-specific concepts into the engine layer.
 
 ## AI doctrine (hard requirement, not a preference)
 

@@ -2,7 +2,7 @@ import type { TranscriptionSegment } from '../types'
 
 interface TranscriptionListeProps {
   segments: TranscriptionSegment[]
-  // Drill-down resume/compte-rendu -> transcription -> audio (voir
+  // Drill-down resume -> transcription -> audio (voir
   // docs/phases/phase-14-drilldown-source-audio.md) : optionnels, pour que
   // la vue en direct pendant l'enregistrement (Recorder.tsx) reste simple
   // sans avoir a cabler surbrillance/audio.

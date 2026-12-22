@@ -21,19 +21,19 @@ class JwtServiceTest {
 
     @Test
     void genererToken_produit_un_token_dont_on_peut_extraire_lid_et_le_module_de_lutilisateur() {
-        Utilisateur utilisateur = new Utilisateur("alice@memoria.fr", "hash", ModuleMemoria.ENTREPRISE);
+        Utilisateur utilisateur = new Utilisateur("alice@memoria.fr", "hash", ModuleMemoria.ECOLE);
 
         String token = jwtService.genererToken(utilisateur);
         Optional<JwtService.UtilisateurAuthentifie> resultat = jwtService.validerEtExtraire(token);
 
         assertThat(resultat).isPresent();
         assertThat(resultat.get().utilisateurId()).isEqualTo(utilisateur.getId());
-        assertThat(resultat.get().module()).isEqualTo(ModuleMemoria.ENTREPRISE);
+        assertThat(resultat.get().module()).isEqualTo(ModuleMemoria.ECOLE);
     }
 
     @Test
     void genererToken_propage_le_statut_admin() {
-        Utilisateur utilisateur = new Utilisateur("admin@memoria.fr", "hash", ModuleMemoria.ENTREPRISE);
+        Utilisateur utilisateur = new Utilisateur("admin@memoria.fr", "hash", ModuleMemoria.ECOLE);
         utilisateur.promouvoirAdmin();
 
         String token = jwtService.genererToken(utilisateur);
@@ -45,7 +45,7 @@ class JwtServiceTest {
 
     @Test
     void genererToken_indique_non_admin_par_defaut() {
-        Utilisateur utilisateur = new Utilisateur("alice@memoria.fr", "hash", ModuleMemoria.ENTREPRISE);
+        Utilisateur utilisateur = new Utilisateur("alice@memoria.fr", "hash", ModuleMemoria.ECOLE);
 
         String token = jwtService.genererToken(utilisateur);
         Optional<JwtService.UtilisateurAuthentifie> resultat = jwtService.validerEtExtraire(token);
@@ -99,7 +99,7 @@ class JwtServiceTest {
     @Test
     void validerEtExtraire_retourne_vide_pour_un_token_signe_avec_un_autre_secret() {
         JwtService autreService = new JwtService("un-autre-secret-completement-different-32car", 24);
-        Utilisateur utilisateur = new Utilisateur("alice@memoria.fr", "hash", ModuleMemoria.ENTREPRISE);
+        Utilisateur utilisateur = new Utilisateur("alice@memoria.fr", "hash", ModuleMemoria.ECOLE);
         String token = autreService.genererToken(utilisateur);
 
         Optional<JwtService.UtilisateurAuthentifie> resultat = jwtService.validerEtExtraire(token);
@@ -110,7 +110,7 @@ class JwtServiceTest {
     @Test
     void validerEtExtraire_retourne_vide_pour_un_token_expire() {
         JwtService serviceDejaExpire = new JwtService(SECRET, -1);
-        Utilisateur utilisateur = new Utilisateur("alice@memoria.fr", "hash", ModuleMemoria.ENTREPRISE);
+        Utilisateur utilisateur = new Utilisateur("alice@memoria.fr", "hash", ModuleMemoria.ECOLE);
         String token = serviceDejaExpire.genererToken(utilisateur);
 
         Optional<JwtService.UtilisateurAuthentifie> resultat = jwtService.validerEtExtraire(token);

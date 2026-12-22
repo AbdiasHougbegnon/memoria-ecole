@@ -37,8 +37,7 @@ public class ResumeCoursService {
         this.sessionService = sessionService;
     }
 
-    // Genere a la demande uniquement (comme le compte rendu complet cote
-    // Entreprise) : un appel Azure OpenAI de plus par session, pas ajoute
+    // Genere a la demande uniquement : un appel Azure OpenAI de plus par session, pas ajoute
     // automatiquement en fin de session. Mis en cache des la premiere
     // generation, jamais regenere ensuite.
     public ResumeCours obtenirOuGenererResumeCours(UUID sessionId, UUID utilisateurId) {

@@ -25,11 +25,11 @@ import java.util.UUID;
 // toutes les sessions, sans distinction personnelle/partagee). Voir
 // docs/phases/phase-13-gouvernance-donnees.md.
 //
-// Les donnees specifiques a un produit (Ecole, Entreprise) sont purgees via
+// Les donnees specifiques a un produit (Ecole aujourd'hui) sont purgees via
 // PurgeurDonneesSessionPort, implemente par chaque produit et collecte
 // automatiquement par Spring -- ce service core ne connait plus aucun type
-// Ecole/Entreprise concret (voir audit du 2026-07-27, avant cette extraction
-// il importait directement QcmRepository, CompteRenduRepository, etc.).
+// de produit concret (voir audit du 2026-07-27, avant cette extraction
+// il importait directement QcmRepository, etc.).
 @Service
 public class SessionPurgeService {
 

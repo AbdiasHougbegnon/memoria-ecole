@@ -148,7 +148,7 @@ export function ParametresCompteePage() {
     try {
       await supprimerCompte()
       deconnecter()
-      navigate('/choix-module')
+      navigate('/connexion')
     } catch {
       setErreurDonnees('Impossible de supprimer ton compte pour le moment.')
     }
@@ -291,7 +291,7 @@ export function ParametresCompteePage() {
         <div className="rounded-2xl border bg-white p-5" style={{ borderColor: 'var(--color-border-soft)' }}>
           <p className="mb-3 text-xs" style={{ color: 'var(--color-ink-muted)' }}>
             Exporte une copie de tes donnees (profil, sessions que tu as creees, transcriptions, resumes,
-            engagements dont tu es responsable, tutorat, empreinte vocale) ou supprime definitivement ton compte.
+            tutorat, empreinte vocale) ou supprime definitivement ton compte.
             Une session partagee dans un couloir n'est jamais supprimee (elle appartient aussi aux autres membres) :
             ton nom y est simplement retire.
           </p>
@@ -319,7 +319,7 @@ export function ParametresCompteePage() {
         <button
           onClick={() => {
             deconnecter()
-            navigate('/choix-module')
+            navigate('/connexion')
           }}
           className="rounded-lg border px-4 py-2.5 text-sm font-semibold"
           style={{ borderColor: '#F1D4D4', color: '#B02631' }}

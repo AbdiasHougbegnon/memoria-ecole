@@ -79,7 +79,7 @@ public class GenerateurResumeCoursAzureOpenAI implements GenerateurResumeCoursPo
     @Override
     public ResumeCoursGenere genererResumeCours(String transcriptComplet) {
         // Meme ressource Azure OpenAI ("Responses API") que
-        // GenerateurCompteRenduAzureOpenAI, avec un schema JSON different.
+        // GenerateurResumeAzureOpenAI, avec un schema JSON different.
         var corpsRequete = JSON.createObjectNode();
         corpsRequete.put("model", modele);
         corpsRequete.put("instructions", CONSIGNE);

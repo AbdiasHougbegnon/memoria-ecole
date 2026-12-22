@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { creerCouloir, listerCouloirs } from '../api'
-import { obtenirModuleConnecte, obtenirUtilisateurIdConnecte } from '../auth'
-import { IDENTITES_MODULE } from '../moduleIdentite'
+import { obtenirUtilisateurIdConnecte } from '../auth'
 import type { Couloir } from '../types'
 
 const PALETTE_AVATAR = ['#4B46D6', '#2F6FB0', '#E0662D', '#2E9E6B', '#9B4DCA', '#C99A2E', '#B0472F']
@@ -20,7 +19,6 @@ export function CouloirsPage() {
   const [erreur, setErreur] = useState<string | null>(null)
   const [lienCopie, setLienCopie] = useState<string | null>(null)
   const navigate = useNavigate()
-  const libelle = IDENTITES_MODULE[obtenirModuleConnecte() ?? 'ENTREPRISE'].libelleCouloirs
   const utilisateurIdConnecte = obtenirUtilisateurIdConnecte()
 
   async function rafraichir() {
@@ -67,20 +65,18 @@ export function CouloirsPage() {
     <div className="mx-auto max-w-[1000px] px-8 py-10">
       <div className="flex items-start justify-between gap-6">
         <div>
-          <h1 className="text-[28px] font-bold tracking-tight">{libelle}</h1>
+          <h1 className="text-[28px] font-bold tracking-tight">Couloirs de classe</h1>
           <p className="mt-1.5 max-w-lg text-sm" style={{ color: 'var(--color-ink-muted)' }}>
             Vos espaces partages. Les sessions collectives et les membres y sont regroupes.
           </p>
         </div>
-        {obtenirModuleConnecte() === 'ECOLE' && (
-          <Link
-            to="/import-matieres"
-            className="whitespace-nowrap rounded-lg px-3.5 py-2 text-sm font-semibold"
-            style={{ background: '#F4F2EE', color: 'var(--color-ink-muted)' }}
-          >
-            Importer les classes de l'ecole
-          </Link>
-        )}
+        <Link
+          to="/import-matieres"
+          className="whitespace-nowrap rounded-lg px-3.5 py-2 text-sm font-semibold"
+          style={{ background: '#F4F2EE', color: 'var(--color-ink-muted)' }}
+        >
+          Importer les classes de l'ecole
+        </Link>
       </div>
 
       <form onSubmit={creer} className="mt-6 flex gap-2">

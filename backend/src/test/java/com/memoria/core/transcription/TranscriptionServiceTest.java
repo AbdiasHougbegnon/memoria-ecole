@@ -172,7 +172,7 @@ class TranscriptionServiceTest {
     @Test
     void obtenirTranscriptionsAvecIdentification_resout_le_nom_des_segments_identifies() {
         UUID sessionId = UUID.randomUUID();
-        Utilisateur utilisateur = new Utilisateur("jean@test.fr", "hash", ModuleMemoria.ENTREPRISE);
+        Utilisateur utilisateur = new Utilisateur("jean@test.fr", "hash", ModuleMemoria.ECOLE);
         utilisateur.renseignerNom("Jean Dupont");
         UUID utilisateurId = utilisateur.getId(); // l'id genere par le constructeur, pas un id independant
         List<SegmentLocuteur> segments = List.of(

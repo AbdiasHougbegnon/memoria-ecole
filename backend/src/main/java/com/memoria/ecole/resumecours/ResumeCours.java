@@ -16,7 +16,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
-// Un seul resume de cours par session (comme CompteRendu cote Entreprise) :
+// Un seul resume de cours par session :
 // la contrainte d'unicite ne porte que sur session_id.
 @Entity
 @Table(name = "resumes_cours")
@@ -42,7 +42,7 @@ public class ResumeCours {
     @Column(name = "point", columnDefinition = "text")
     private List<String> pointsARevoir;
 
-    // Meme principe que Resume.segmentsSources et CompteRendu.segmentsSources :
+    // Meme principe que Resume.segmentsSources :
     // tracabilite au niveau du document (numeros de sequence des chunks
     // transcrits utilises), pas par notion individuelle.
     @ElementCollection(fetch = FetchType.EAGER)

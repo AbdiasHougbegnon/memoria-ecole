@@ -1,9 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
-import { connecter, ErreurApi, inscrire, inscrireEcole, obtenirOptionsInscriptionEcole } from '../api'
+import { useNavigate } from 'react-router-dom'
+import { connecter, ErreurApi, inscrireEcole, obtenirOptionsInscriptionEcole } from '../api'
 import { enregistrerSession } from '../auth'
-import { IDENTITES_MODULE } from '../moduleIdentite'
-import type { ModuleMemoria, OptionInscription } from '../types'
+import type { OptionInscription } from '../types'
 
 function messageErreur(e: unknown, mode: 'connexion' | 'inscription'): string {
   if (e instanceof TypeError) {
@@ -29,22 +28,7 @@ function messageErreur(e: unknown, mode: 'connexion' | 'inscription'): string {
   return 'Une erreur inattendue est survenue. Reessaie.'
 }
 
-function estModuleValide(valeur: string | null): valeur is ModuleMemoria {
-  return valeur === 'ECOLE' || valeur === 'ENTREPRISE'
-}
-
 export function LoginPage() {
-  const [searchParams] = useSearchParams()
-  const moduleParam = searchParams.get('module')
-
-  if (!estModuleValide(moduleParam)) {
-    return <Navigate to="/choix-module" replace />
-  }
-
-  return <FormulaireConnexion module={moduleParam} />
-}
-
-function FormulaireConnexion({ module }: { module: ModuleMemoria }) {
   const [mode, setMode] = useState<'connexion' | 'inscription'>('connexion')
   const [email, setEmail] = useState('')
   const [motDePasse, setMotDePasse] = useState('')
@@ -55,17 +39,16 @@ function FormulaireConnexion({ module }: { module: ModuleMemoria }) {
   const [filiere, setFiliere] = useState('')
   const [specialite, setSpecialite] = useState('')
   const navigate = useNavigate()
-  const identite = IDENTITES_MODULE[module]
-  const inscriptionEcole = module === 'ECOLE' && mode === 'inscription'
+  const inscription = mode === 'inscription'
 
   // Le fichier importe par l'etablissement (voir docs/phases/phase-17a-import-matieres.md)
   // peuple ces options -- recuperees uniquement quand elles deviennent utiles,
   // pas a chaque chargement de l'ecran de connexion.
   useEffect(() => {
-    if (inscriptionEcole && options === null) {
+    if (inscription && options === null) {
       obtenirOptionsInscriptionEcole().then(setOptions).catch(() => setOptions([]))
     }
-  }, [inscriptionEcole, options])
+  }, [inscription, options])
 
   const annees = useMemo(
     () => [...new Set((options ?? []).map((o) => o.anneeAcademique))],
@@ -87,15 +70,9 @@ function FormulaireConnexion({ module }: { module: ModuleMemoria }) {
     setErreur(null)
     setEnCours(true)
     try {
-      // La connexion ne transmet jamais le module choisi sur cet ecran : le
-      // module reel du compte vient toujours du serveur (voir enregistrerSession),
-      // ce qui rend silencieux le cas d'un compte qui se connecte depuis le
-      // "mauvais" ecran -- il atterrit simplement dans son propre module.
       const auth = mode === 'connexion'
         ? await connecter(email, motDePasse)
-        : inscriptionEcole
-          ? await inscrireEcole(email, motDePasse, anneeAcademique, filiere, specialite)
-          : await inscrire(email, motDePasse, module)
+        : await inscrireEcole(email, motDePasse, anneeAcademique, filiere, specialite)
       enregistrerSession(auth)
       navigate('/')
     } catch (e) {
@@ -115,23 +92,20 @@ function FormulaireConnexion({ module }: { module: ModuleMemoria }) {
       >
         <div className="flex items-center gap-3">
           <div className="flex h-9 w-9 items-center justify-center rounded-[11px] bg-white text-xl font-extrabold" style={{ color: 'var(--color-brand)' }}>M</div>
-          <span className="text-xl font-bold tracking-tight">{identite.nomProduit}</span>
+          <span className="text-xl font-bold tracking-tight">Memoria Ecole</span>
         </div>
         <div className="max-w-md">
-          <div className="text-[30px] font-bold leading-tight tracking-tight">{identite.descriptif}</div>
+          <div className="text-[30px] font-bold leading-tight tracking-tight">Resumes de cours, notions et couloirs de classe.</div>
         </div>
         <div />
       </div>
 
       <div className="flex flex-1 items-center justify-center p-10">
         <div className="w-full max-w-sm">
-          <Link to="/choix-module" className="mb-6 inline-block text-sm" style={{ color: 'var(--color-ink-muted)' }}>
-            &larr; Choisir un autre espace
-          </Link>
           <h1 className="mb-1 text-2xl font-bold tracking-tight">
             {mode === 'connexion' ? 'Connexion' : 'Creer un compte'}
           </h1>
-          <p className="mb-7 text-sm" style={{ color: 'var(--color-ink-muted)' }}>{identite.nomProduit}</p>
+          <p className="mb-7 text-sm" style={{ color: 'var(--color-ink-muted)' }}>Memoria Ecole</p>
 
           <div
             className="mb-5 flex rounded-lg p-1 text-sm"
@@ -175,7 +149,7 @@ function FormulaireConnexion({ module }: { module: ModuleMemoria }) {
               className="rounded-lg border px-3.5 py-2.5 text-sm outline-none"
               style={{ borderColor: 'var(--color-border-soft)', background: '#FCFBF9' }}
             />
-            {inscriptionEcole && (
+            {inscription && (
               <>
                 <select
                   required
@@ -221,7 +195,7 @@ function FormulaireConnexion({ module }: { module: ModuleMemoria }) {
             {erreur && <p className="text-sm" style={{ color: '#B02631' }}>{erreur}</p>}
             <button
               type="submit"
-              disabled={enCours || (inscriptionEcole && (!anneeAcademique || !filiere))}
+              disabled={enCours || (inscription && (!anneeAcademique || !filiere))}
               className="rounded-lg py-2.5 text-sm font-semibold text-white transition-colors disabled:opacity-50"
               style={{ background: 'var(--color-brand)', boxShadow: '0 2px 10px rgba(75,70,214,.3)' }}
             >

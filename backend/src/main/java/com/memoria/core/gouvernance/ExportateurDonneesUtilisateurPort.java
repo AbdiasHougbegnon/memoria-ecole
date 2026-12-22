@@ -8,7 +8,7 @@ import java.util.UUID;
 // utilisateur (voir GouvernanceDonneesService.exporterDonnees) -- le moteur
 // agrege les fragments sans importer de type produit concret. Methodes par
 // defaut a liste/optionnel vide : chaque produit ne redefinit que celles qui
-// le concernent (voir EcoleGouvernanceContributor, EntrepriseGouvernanceContributor).
+// le concernent (voir EcoleGouvernanceContributor).
 // Voir audit du 2026-07-27.
 public interface ExportateurDonneesUtilisateurPort {
 
@@ -24,19 +24,10 @@ public interface ExportateurDonneesUtilisateurPort {
         return List.of();
     }
 
-    default List<ExportDonneesUtilisateur.EngagementExporte> exporterEngagements(UUID utilisateurId) {
-        return List.of();
-    }
-
-    // Enrichissement par session (pas par utilisateur) : au plus un produit
-    // repond present pour une session donnee (Ecole XOR Entreprise), voir
+    // Enrichissement par session (pas par utilisateur), voir
     // GouvernanceDonneesService.exporterSession qui prend le premier resultat
     // non vide.
     default Optional<String> exporterResumeCoursSession(UUID sessionId) {
-        return Optional.empty();
-    }
-
-    default Optional<String> exporterCompteRenduSession(UUID sessionId) {
         return Optional.empty();
     }
 }

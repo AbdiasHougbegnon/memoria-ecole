@@ -1,4 +1,4 @@
-import type { AuthResponse, CompteRendu, Couloir, DocumentItem, DocumentMatiere, Engagement, EmpreinteVocale, EtatTutorat, ExerciceMatiere, ExercicePapier, FilMemoire, JournalRgpdEntry, Matiere, MembreCouloir, ModeTutorat, ModuleMemoria, NiveauMaitrise, Notion, NotionCandidate, OptionInscription, Qcm, QcmMatiere, RapportImportMatieres, RechercheResultat, Resume, ResumeCours, ResultatTour, ResumeType, Seance, Session, StatutEngagement, TableauDeBordEntreprise, TentativeExerciceSaisieLibre, TentativeQcm, TranscriptionSegment, TravailPapierMatiere } from './types'
+import type { AuthResponse, Couloir, DocumentItem, DocumentMatiere, EmpreinteVocale, EtatTutorat, ExerciceMatiere, ExercicePapier, FilMemoire, JournalRgpdEntry, Matiere, MembreCouloir, ModeTutorat, NiveauMaitrise, Notion, NotionCandidate, OptionInscription, Qcm, QcmMatiere, RapportImportMatieres, RechercheResultat, Resume, ResumeCours, ResultatTour, ResumeType, Seance, Session, TentativeExerciceSaisieLibre, TentativeQcm, TranscriptionSegment, TravailPapierMatiere } from './types'
 import { deconnecter, obtenirToken } from './auth'
 
 const BASE = '/api/v1/sessions'
@@ -22,7 +22,7 @@ async function appelApi(chemin: string, options: RequestInit = {}): Promise<Resp
   const reponse = await fetch(chemin, { ...options, headers })
   if (reponse.status === 401) {
     deconnecter()
-    window.location.href = '/choix-module'
+    window.location.href = '/connexion'
     throw new Error('Session expiree, reconnexion necessaire')
   }
   return reponse
@@ -33,17 +33,6 @@ async function verifierReponse(reponse: Response): Promise<Response> {
     throw new ErreurApi(reponse.status, `Erreur ${reponse.status} sur ${reponse.url}`)
   }
   return reponse
-}
-
-export async function inscrire(email: string, motDePasse: string, module: ModuleMemoria): Promise<AuthResponse> {
-  const reponse = await verifierReponse(
-    await fetch('/api/v1/auth/inscription', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, motDePasse, module }),
-    }),
-  )
-  return reponse.json()
 }
 
 export async function obtenirOptionsInscriptionEcole(): Promise<OptionInscription[]> {
@@ -122,7 +111,7 @@ export async function listerNumerosChunksRecus(id: string): Promise<number[]> {
   return reponse.json()
 }
 
-// Drill-down resume/compte-rendu -> transcription -> audio. Meme motif que
+// Drill-down resume -> transcription -> audio. Meme motif que
 // obtenirAudioTutorat : fetch authentifie + URL de blob, jamais un
 // <audio src=...> direct (le navigateur n'attache pas l'en-tete
 // Authorization a une requete declenchee par une balise media).
@@ -161,21 +150,6 @@ export async function televerserDocument(id: string, fichier: File): Promise<Doc
   corps.append('fichier', fichier)
   const reponse = await verifierReponse(
     await appelApi(`${BASE}/${id}/documents`, { method: 'POST', body: corps }),
-  )
-  return reponse.json()
-}
-
-export async function obtenirCompteRendu(id: string): Promise<CompteRendu | null> {
-  const reponse = await appelApi(`${BASE}/${id}/compte-rendu`)
-  if (reponse.status === 404 || reponse.status === 204) {
-    return null
-  }
-  return (await verifierReponse(reponse)).json()
-}
-
-export async function genererCompteRendu(id: string): Promise<CompteRendu> {
-  const reponse = await verifierReponse(
-    await appelApi(`${BASE}/${id}/compte-rendu`, { method: 'POST' }),
   )
   return reponse.json()
 }
@@ -396,43 +370,6 @@ export async function listerFilsMemoire(): Promise<FilMemoire[]> {
   return reponse.json()
 }
 
-export async function listerEngagements(statut?: StatutEngagement): Promise<Engagement[]> {
-  const chemin = statut ? `/api/v1/engagements?statut=${statut}` : '/api/v1/engagements'
-  const reponse = await verifierReponse(await appelApi(chemin))
-  return reponse.json()
-}
-
-export async function listerEngagementsSession(id: string): Promise<Engagement[]> {
-  const reponse = await verifierReponse(await appelApi(`${BASE}/${id}/engagements`))
-  return reponse.json()
-}
-
-export async function confirmerEngagement(id: string): Promise<Engagement> {
-  const reponse = await verifierReponse(await appelApi(`/api/v1/engagements/${id}/confirmer`, { method: 'POST' }))
-  return reponse.json()
-}
-
-export async function rejeterEngagement(id: string): Promise<Engagement> {
-  const reponse = await verifierReponse(await appelApi(`/api/v1/engagements/${id}/rejeter`, { method: 'POST' }))
-  return reponse.json()
-}
-
-export async function terminerEngagement(id: string): Promise<Engagement> {
-  const reponse = await verifierReponse(await appelApi(`/api/v1/engagements/${id}/terminer`, { method: 'POST' }))
-  return reponse.json()
-}
-
-export async function planifierEcheanceEngagement(id: string, dateEcheance: string): Promise<Engagement> {
-  const reponse = await verifierReponse(
-    await appelApi(`/api/v1/engagements/${id}/echeance`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ dateEcheance }),
-    }),
-  )
-  return reponse.json()
-}
-
 export async function obtenirAdresseLocaleServeur(): Promise<string | null> {
   const reponse = await verifierReponse(await appelApi('/api/v1/reseau/adresse-locale'))
   const { adresseLocale } = await reponse.json()
@@ -505,12 +442,7 @@ export async function retirerMembreCouloir(couloirId: string, utilisateurId: str
   )
 }
 
-export async function obtenirTableauDeBordEntreprise(): Promise<TableauDeBordEntreprise> {
-  const reponse = await verifierReponse(await appelApi('/api/v1/entreprise/tableau-de-bord'))
-  return reponse.json()
-}
-
-export async function obtenirMonCompte(): Promise<{ id: string; email: string; nom: string | null; module: ModuleMemoria }> {
+export async function obtenirMonCompte(): Promise<{ id: string; email: string; nom: string | null }> {
   const reponse = await verifierReponse(await appelApi('/api/v1/utilisateurs/moi'))
   return reponse.json()
 }

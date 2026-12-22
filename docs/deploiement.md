@@ -21,7 +21,7 @@ docker compose up --build
 `speaker-service` (jamais publié — voir §3), `frontend` (nginx, publié sur `:80`,
 sert le build React et fait suivre `/api/*` vers `backend`).
 
-Tester : ouvrir `http://localhost/choix-module`, s'inscrire, enregistrer une session
+Tester : ouvrir `http://localhost/connexion`, s'inscrire, enregistrer une session
 courte, vérifier qu'un document PDF/photo persiste après `docker compose restart backend`
 (preuve que les volumes `memoria_audio_data`/`memoria_documents_data` sont bien
 persistants, pas liés au cycle de vie du conteneur).
@@ -105,8 +105,7 @@ précédents (postgres, backend, speaker-service, frontend) + `prometheus`,
   l'hôte, protégé par la frontière réseau Docker, pas par une authentification
   applicative.
 - **Dégradation gracieuse** : l'agent Java OpenTelemetry (attaché au conteneur
-  `backend`) suit la même doctrine que le reste du projet (`EnvoyeurEmailSmtp`,
-  clients Azure) — si `tempo` est arrêté ou indisponible, le backend démarre et
+  `backend`) suit la même doctrine que le reste du projet (clients Azure) — si `tempo` est arrêté ou indisponible, le backend démarre et
   fonctionne normalement, seuls des warnings d'export OTLP échoué apparaissent
   dans les logs.
 

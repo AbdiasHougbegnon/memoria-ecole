@@ -42,7 +42,7 @@ class SessionPurgeServiceTest {
     @Mock private RecherchePort recherche;
 
     private final PurgeurDonneesSessionPort purgeurEcole = mock(PurgeurDonneesSessionPort.class);
-    private final PurgeurDonneesSessionPort purgeurEntreprise = mock(PurgeurDonneesSessionPort.class);
+    private final PurgeurDonneesSessionPort purgeurAutreProduit = mock(PurgeurDonneesSessionPort.class);
 
     private SessionPurgeService sessionPurgeService;
 
@@ -51,7 +51,7 @@ class SessionPurgeServiceTest {
         sessionPurgeService = new SessionPurgeService(
                 documentRepository, transcriptionRepository, resumeRepository, indexRechercheRepository,
                 audioChunkRepository, filMemoireRepository, sessionRepository, stockageAudio, stockageDocument,
-                recherche, List.of(purgeurEcole, purgeurEntreprise)
+                recherche, List.of(purgeurEcole, purgeurAutreProduit)
         );
     }
 
@@ -66,7 +66,7 @@ class SessionPurgeServiceTest {
         verify(transcriptionRepository).deleteBySessionId(sessionId);
         verify(resumeRepository).deleteBySessionId(sessionId);
         verify(purgeurEcole).purgerDonneesSession(sessionId);
-        verify(purgeurEntreprise).purgerDonneesSession(sessionId);
+        verify(purgeurAutreProduit).purgerDonneesSession(sessionId);
         verify(indexRechercheRepository).deleteBySessionId(sessionId);
         verify(audioChunkRepository).deleteBySessionId(sessionId);
         verify(sessionRepository).deleteById(sessionId);
