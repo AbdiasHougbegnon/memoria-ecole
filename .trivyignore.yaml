@@ -1,0 +1,26 @@
+# Exceptions Trivy. Regle du projet (docs/qualite.md) : jamais de suppression
+# silencieuse -- chaque entree a une justification et une date d'expiration,
+# apres laquelle l'alerte bloque de nouveau la CI.
+vulnerabilities:
+  - id: CVE-2026-47884
+    expired_at: 2027-03-31
+    statement: >-
+      Vues XSLT de Spring MVC : l'application n'en utilise aucune (API JSON
+      uniquement). Corrige seulement dans Spring Framework 7 (Spring Boot 4).
+  - id: CVE-2026-47890
+    expired_at: 2027-03-31
+    statement: >-
+      Flux SSE contenant des fragments de vues : l'application n'utilise ni SSE
+      ni vues cote serveur. Corrige seulement dans Spring Framework 7.
+
+misconfigurations:
+  - id: DS-0002
+    paths:
+      - backend/Dockerfile
+      - frontend/Dockerfile
+      - speaker-service/Dockerfile
+    expired_at: 2027-03-31
+    statement: >-
+      Conteneurs executes en root : dette connue. Passer a un utilisateur dedie
+      demande de migrer les droits des volumes deja crees (/app/data), sinon le
+      backend ne pourrait plus y ecrire.
