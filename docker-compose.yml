@@ -25,7 +25,8 @@ services:
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/memoria
       SPRING_DATASOURCE_USERNAME: memoria
       SPRING_DATASOURCE_PASSWORD: memoria
-      MEMORIA_JWT_SECRET: ${MEMORIA_JWT_SECRET:-}
+      # Meme doctrine que Grafana plus bas : echec explicite si absent de .env.
+      MEMORIA_JWT_SECRET: ${MEMORIA_JWT_SECRET:?MEMORIA_JWT_SECRET doit etre defini dans .env (voir README.md)}
       MEMORIA_SPEAKER_SERVICE_URL: http://speaker-service:8090
       AZURE_SPEECH_KEY: ${AZURE_SPEECH_KEY:-}
       AZURE_SPEECH_REGION: ${AZURE_SPEECH_REGION:-}
