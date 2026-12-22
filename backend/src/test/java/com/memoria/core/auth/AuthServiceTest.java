@@ -41,7 +41,7 @@ class AuthServiceTest {
         when(utilisateurRepository.save(any(Utilisateur.class))).thenAnswer(invocation -> invocation.getArgument(0));
         when(jwtService.genererToken(any(Utilisateur.class))).thenReturn("un-jwt");
 
-        AuthResponse reponse = authService.inscrire("alice@memoria.fr", "motdepasse123", ModuleMemoria.ENTREPRISE);
+        AuthResponse reponse = authService.inscrire("alice@memoria.fr", "motdepasse123", ModuleMemoria.ECOLE);
 
         ArgumentCaptor<Utilisateur> captor = ArgumentCaptor.forClass(Utilisateur.class);
         org.mockito.Mockito.verify(utilisateurRepository).save(captor.capture());
@@ -70,13 +70,13 @@ class AuthServiceTest {
     void inscrire_leve_une_exception_si_lemail_est_deja_utilise() {
         when(utilisateurRepository.existsByEmail("alice@memoria.fr")).thenReturn(true);
 
-        assertThatThrownBy(() -> authService.inscrire("alice@memoria.fr", "motdepasse123", ModuleMemoria.ENTREPRISE))
+        assertThatThrownBy(() -> authService.inscrire("alice@memoria.fr", "motdepasse123", ModuleMemoria.ECOLE))
                 .isInstanceOf(EmailDejaUtiliseException.class);
     }
 
     @Test
     void connecter_retourne_un_token_quand_les_identifiants_sont_corrects() {
-        Utilisateur utilisateur = new Utilisateur("alice@memoria.fr", "hash-secret", ModuleMemoria.ENTREPRISE);
+        Utilisateur utilisateur = new Utilisateur("alice@memoria.fr", "hash-secret", ModuleMemoria.ECOLE);
         when(utilisateurRepository.findByEmail("alice@memoria.fr")).thenReturn(Optional.of(utilisateur));
         when(passwordEncoder.matches("motdepasse123", "hash-secret")).thenReturn(true);
         when(jwtService.genererToken(utilisateur)).thenReturn("un-jwt");
@@ -85,7 +85,7 @@ class AuthServiceTest {
 
         assertThat(reponse.token()).isEqualTo("un-jwt");
         assertThat(reponse.utilisateurId()).isEqualTo(utilisateur.getId());
-        assertThat(reponse.module()).isEqualTo(ModuleMemoria.ENTREPRISE);
+        assertThat(reponse.module()).isEqualTo(ModuleMemoria.ECOLE);
     }
 
     @Test
@@ -98,7 +98,7 @@ class AuthServiceTest {
 
     @Test
     void connecter_leve_une_exception_si_le_mot_de_passe_est_incorrect() {
-        Utilisateur utilisateur = new Utilisateur("alice@memoria.fr", "hash-secret", ModuleMemoria.ENTREPRISE);
+        Utilisateur utilisateur = new Utilisateur("alice@memoria.fr", "hash-secret", ModuleMemoria.ECOLE);
         when(utilisateurRepository.findByEmail("alice@memoria.fr")).thenReturn(Optional.of(utilisateur));
         when(passwordEncoder.matches("mauvais-mot-de-passe", "hash-secret")).thenReturn(false);
 
@@ -113,7 +113,7 @@ class AuthServiceTest {
         when(utilisateurRepository.save(any(Utilisateur.class))).thenAnswer(invocation -> invocation.getArgument(0));
         when(jwtService.genererToken(any(Utilisateur.class))).thenReturn("un-jwt");
 
-        AuthResponse reponse = authService.inscrire("alice@gmail.com", "motdepasse123", ModuleMemoria.ENTREPRISE);
+        AuthResponse reponse = authService.inscrire("alice@gmail.com", "motdepasse123", ModuleMemoria.ECOLE);
 
         assertThat(reponse.email()).isEqualTo("alice@gmail.com");
     }
@@ -160,7 +160,7 @@ class AuthServiceTest {
         when(utilisateurRepository.save(any(Utilisateur.class))).thenAnswer(invocation -> invocation.getArgument(0));
         when(jwtService.genererToken(any(Utilisateur.class))).thenReturn("un-jwt");
 
-        AuthResponse reponse = authServiceAvecAdmin.inscrire("admin@memoria.fr", "motdepasse123", ModuleMemoria.ENTREPRISE);
+        AuthResponse reponse = authServiceAvecAdmin.inscrire("admin@memoria.fr", "motdepasse123", ModuleMemoria.ECOLE);
 
         assertThat(reponse.admin()).isTrue();
     }
@@ -173,7 +173,7 @@ class AuthServiceTest {
         when(utilisateurRepository.save(any(Utilisateur.class))).thenAnswer(invocation -> invocation.getArgument(0));
         when(jwtService.genererToken(any(Utilisateur.class))).thenReturn("un-jwt");
 
-        AuthResponse reponse = authServiceAvecAdmin.inscrire("Admin@Memoria.fr", "motdepasse123", ModuleMemoria.ENTREPRISE);
+        AuthResponse reponse = authServiceAvecAdmin.inscrire("Admin@Memoria.fr", "motdepasse123", ModuleMemoria.ECOLE);
 
         assertThat(reponse.admin()).isTrue();
     }
@@ -186,7 +186,7 @@ class AuthServiceTest {
         when(utilisateurRepository.save(any(Utilisateur.class))).thenAnswer(invocation -> invocation.getArgument(0));
         when(jwtService.genererToken(any(Utilisateur.class))).thenReturn("un-jwt");
 
-        AuthResponse reponse = authServiceAvecAdmin.inscrire("alice@memoria.fr", "motdepasse123", ModuleMemoria.ENTREPRISE);
+        AuthResponse reponse = authServiceAvecAdmin.inscrire("alice@memoria.fr", "motdepasse123", ModuleMemoria.ECOLE);
 
         assertThat(reponse.admin()).isFalse();
     }

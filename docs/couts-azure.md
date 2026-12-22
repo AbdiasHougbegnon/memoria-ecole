@@ -39,8 +39,7 @@ memoria.cout.azure.mode-strict=false          # ou MEMORIA_COUT_MODE_STRICT
 
 Un dépassement est **toujours logué** (`WARN`), quel que soit le mode. En mode
 `mode-strict=false` (défaut), rien d'autre ne se passe — cohérent avec la doctrine "outil
-d'aide, pas de surveillance" déjà appliquée ailleurs dans ce projet (rappels d'engagements,
-tableau de bord). En `mode-strict=true`, une `BudgetAzureDepasseException` est levée à
+d'aide, pas de surveillance" déjà appliquée ailleurs dans ce projet. En `mode-strict=true`, une `BudgetAzureDepasseException` est levée à
 chaque nouvel appel Azure une fois le budget atteint — l'appelant dégrade gracieusement,
 comme les autres cas d'indisponibilité Azure déjà gérés dans ce projet.
 

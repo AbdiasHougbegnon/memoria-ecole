@@ -9,7 +9,7 @@ import java.util.UUID;
 
 // Vocabulaire Ecole (annee academique, filiere, specialite) : pas de place
 // sur l'entite moteur Couloir (core/couloir/Couloir.java), qui doit rester
-// reutilisable tel quel par Entreprise -- meme raison que Matiere.couloirId,
+// independante de tout produit -- meme raison que Matiere.couloirId,
 // une reference brute plutot qu'un champ sur l'entite moteur. Relation 1-1
 // avec Couloir.id (couloirId unique) : un couloir importe ou cree pour une
 // promotion porte exactement un triplet.

@@ -27,14 +27,13 @@ la traçabilité de l'initiateur diffèrent.
 **Ce qui est supprimé définitivement (données personnelles exclusives)** : empreinte vocale
 (réutilise `EmpreinteVocaleService.revoquer`), séances de tutorat et leurs tours de dialogue,
 progression de maîtrise des notions, sessions personnelles (`couloirId == null`) et tout ce
-qui en dérive (chunks audio sur disque, documents, transcriptions, résumés, compte-rendu,
+qui en dérive (chunks audio sur disque, documents, transcriptions, résumés,
 documents Azure AI Search).
 
 **Ce qui est anonymisé plutôt que supprimé (données partagées)** : une session rattachée à
 un couloir garde son contenu (les autres membres en dépendent) mais `createurId` est mis à
 `null` — l'état déjà supporté pour les sessions historiques, pas une nouvelle sémantique.
-L'identification d'un locuteur (`SegmentLocuteur.utilisateurIdentifieId`) et l'assignation
-d'un engagement (`Engagement.responsableUtilisateurId`) sont anonymisées de la même façon.
+L'identification d'un locuteur (`SegmentLocuteur.utilisateurIdentifieId`) est anonymisée de la même façon.
 
 **Couloirs possédés** : transférés au membre le plus ancien s'il y en a un
 (`CouloirService.transfererPropriete`, déjà existant), sinon supprimés
@@ -53,8 +52,7 @@ données personnelles côté Postgres, qui reste autoritaire.
 ## 3. Export des données (`GET /api/v1/utilisateurs/moi/export`)
 
 Parcourt exactement le même périmètre que l'effacement, en lecture seule : profil, sessions
-créées (avec transcription complète, résumés, compte-rendu), engagements dont l'utilisateur
-est responsable, séances de tutorat et tours de dialogue, maîtrise par notion, couloirs.
+créées (avec transcription complète et résumés), séances de tutorat et tours de dialogue, maîtrise par notion, couloirs.
 
 **L'empreinte vocale n'expose que sa présence et sa date de consentement** — jamais la
 référence au profil chez le fournisseur externe (Azure Speaker Recognition). Memoria ne
@@ -92,10 +90,10 @@ via `GET /api/v1/admin/journal-rgpd` (réservé `ROLE_ADMIN`, voir phase 20).
 ## 5bis. Note d'architecture (juillet 2026)
 
 `GouvernanceDonneesService` et `SessionPurgeService` n'importent plus aucune classe
-concrète `ecole.*`/`entreprise.*` — chaque produit apporte sa part via les ports
+concrète `ecole.*` — chaque produit apporte sa part via les ports
 `EffaceurDonneesUtilisateurPort`/`PurgeurDonneesSessionPort`/
 `ExportateurDonneesUtilisateurPort` (`core.gouvernance`), implémentés par
-`EcoleGouvernanceContributor`/`EntrepriseGouvernanceContributor`. Comportement
+`EcoleGouvernanceContributor`. Comportement
 fonctionnel inchangé (voir §2/§3) — seule l'architecture interne a bougé, pour respecter
 la règle "le moteur ne dépend jamais d'un produit" (voir
 `docs/audit-securite-architecture-2026-07.md` §2).

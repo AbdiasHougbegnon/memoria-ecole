@@ -104,6 +104,22 @@ fonctionne normalement.
 L'application est servie sur `http://localhost` (le backend n'est jamais exposé
 directement, uniquement via le reverse proxy nginx du frontend).
 
+### Créer le premier compte
+
+Une installation neuve ne contient ni compte ni classe. Au démarrage, tant qu'aucun
+administrateur n'existe, le backend écrit un **code d'installation** dans ses journaux :
+
+```bash
+docker compose logs backend | grep "code d'installation"
+```
+
+(sous PowerShell : `docker compose logs backend | Select-String "code d'installation"`)
+
+Sur l'écran de connexion, choisir « Premiere installation ? Creer le compte administrateur »
+et saisir ce code. L'application ouvre ensuite l'import des classes (fichier CSV) : une fois
+les classes importées, les élèves peuvent s'inscrire. Le code change à chaque démarrage et ne
+sert plus dès qu'un administrateur existe.
+
 Développement backend/frontend séparé (base PostgreSQL dans Docker, `.env` rempli comme
 ci-dessus). Maven ne lit pas `.env` : la variable doit être définie dans le terminal
 (sous PowerShell : `$env:MEMORIA_JWT_SECRET = "<secret>"`).

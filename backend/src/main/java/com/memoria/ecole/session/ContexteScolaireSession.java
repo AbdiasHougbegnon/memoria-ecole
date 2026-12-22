@@ -9,7 +9,7 @@ import java.util.UUID;
 
 // Vocabulaire Ecole (rattachement d'une session enregistree a une matiere) :
 // pas de place sur l'entite moteur Session (core/session/Session.java), qui
-// doit rester reutilisable telle quelle par Entreprise -- meme raison que
+// doit rester independante de tout produit -- meme raison que
 // ContexteScolaireCouloir pour Couloir (voir docs/phases/phase-17a-import-matieres.md).
 // Relation 1-1 avec Session.id via une reference brute ; la coherence
 // matiere/couloir est verifiee par ContexteScolaireSessionService, pas ici.

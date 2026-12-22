@@ -1,16 +1,17 @@
-import type { AuthResponse, ModuleMemoria } from './types'
+import type { AuthResponse } from './types'
 
 const CLE_TOKEN = 'memoria_token'
 const CLE_EMAIL = 'memoria_email'
 const CLE_UTILISATEUR_ID = 'memoria_utilisateur_id'
-const CLE_MODULE = 'memoria_module'
+// Ecrite par les versions qui proposaient aussi le module Entreprise (retire).
+const CLE_MODULE_OBSOLETE = 'memoria_module'
 const CLE_ADMIN = 'memoria_admin'
 
 export function enregistrerSession(auth: AuthResponse): void {
   localStorage.setItem(CLE_TOKEN, auth.token)
   localStorage.setItem(CLE_EMAIL, auth.email)
   localStorage.setItem(CLE_UTILISATEUR_ID, auth.utilisateurId)
-  localStorage.setItem(CLE_MODULE, auth.module)
+  localStorage.removeItem(CLE_MODULE_OBSOLETE)
   localStorage.setItem(CLE_ADMIN, String(auth.admin))
 }
 
@@ -26,15 +27,16 @@ export function obtenirUtilisateurIdConnecte(): string | null {
   return localStorage.getItem(CLE_UTILISATEUR_ID)
 }
 
-export function obtenirModuleConnecte(): ModuleMemoria | null {
-  return localStorage.getItem(CLE_MODULE) as ModuleMemoria | null
-}
-
 export function estAdminConnecte(): boolean {
   return localStorage.getItem(CLE_ADMIN) === 'true'
 }
 
 export function estConnecte(): boolean {
+  // Un jeton emis pour l'ancien module Entreprise n'est plus accepte par le
+  // backend : une reconnexion suffit, le compte est devenu un compte Ecole.
+  if (localStorage.getItem(CLE_MODULE_OBSOLETE) === 'ENTREPRISE') {
+    deconnecter()
+  }
   return obtenirToken() !== null
 }
 
@@ -42,6 +44,6 @@ export function deconnecter(): void {
   localStorage.removeItem(CLE_TOKEN)
   localStorage.removeItem(CLE_EMAIL)
   localStorage.removeItem(CLE_UTILISATEUR_ID)
-  localStorage.removeItem(CLE_MODULE)
+  localStorage.removeItem(CLE_MODULE_OBSOLETE)
   localStorage.removeItem(CLE_ADMIN)
 }

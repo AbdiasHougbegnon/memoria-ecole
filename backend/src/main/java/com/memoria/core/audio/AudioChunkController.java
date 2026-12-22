@@ -41,7 +41,7 @@ public class AudioChunkController {
         return audioChunkService.listerNumerosRecus(sessionId);
     }
 
-    // Drill-down resume/compte-rendu -> transcription -> audio. Pas de
+    // Drill-down resume -> transcription -> audio. Pas de
     // support HTTP Range : un chunk fait ~30s, un blob complet suffit (voir
     // docs/phases/phase-14-drilldown-source-audio.md).
     @GetMapping("/{numeroSequence}/audio")

@@ -51,9 +51,9 @@ class GouvernanceDonneesServiceTest {
     @Mock private JournalRgpdRepository journalRgpdRepository;
 
     private final EffaceurDonneesUtilisateurPort effaceurEcole = mock(EffaceurDonneesUtilisateurPort.class);
-    private final EffaceurDonneesUtilisateurPort effaceurEntreprise = mock(EffaceurDonneesUtilisateurPort.class);
+    private final EffaceurDonneesUtilisateurPort effaceurAutreProduit = mock(EffaceurDonneesUtilisateurPort.class);
     private final ExportateurDonneesUtilisateurPort exportateurEcole = mock(ExportateurDonneesUtilisateurPort.class);
-    private final ExportateurDonneesUtilisateurPort exportateurEntreprise = mock(ExportateurDonneesUtilisateurPort.class);
+    private final ExportateurDonneesUtilisateurPort exportateurAutreProduit = mock(ExportateurDonneesUtilisateurPort.class);
 
     private GouvernanceDonneesService gouvernanceDonneesService;
 
@@ -62,7 +62,7 @@ class GouvernanceDonneesServiceTest {
         gouvernanceDonneesService = new GouvernanceDonneesService(
                 utilisateurRepository, empreinteVocaleService, empreinteVocaleRepository, couloirRepository, couloirService,
                 membreCouloirRepository, sessionRepository, transcriptionRepository, resumeRepository, sessionPurgeService,
-                journalRgpdRepository, List.of(effaceurEcole, effaceurEntreprise), List.of(exportateurEcole, exportateurEntreprise)
+                journalRgpdRepository, List.of(effaceurEcole, effaceurAutreProduit), List.of(exportateurEcole, exportateurAutreProduit)
         );
     }
 
@@ -86,7 +86,7 @@ class GouvernanceDonneesServiceTest {
 
         verify(empreinteVocaleService).revoquer(utilisateurId);
         verify(effaceurEcole).effacerDonneesUtilisateur(utilisateurId);
-        verify(effaceurEntreprise).effacerDonneesUtilisateur(utilisateurId);
+        verify(effaceurAutreProduit).effacerDonneesUtilisateur(utilisateurId);
         verify(membreCouloirRepository).deleteByUtilisateurId(utilisateurId);
         verify(transcriptionRepository).anonymiserSegmentsLocuteur(utilisateurId);
         verify(utilisateurRepository).deleteById(utilisateurId);
@@ -238,7 +238,7 @@ class GouvernanceDonneesServiceTest {
     @Test
     void exporterDonnees_assemble_le_profil_et_nexpose_pas_le_profil_externe_vocal() {
         UUID utilisateurId = UUID.randomUUID();
-        Utilisateur utilisateur = new Utilisateur("jean@test.fr", "hash", ModuleMemoria.ENTREPRISE);
+        Utilisateur utilisateur = new Utilisateur("jean@test.fr", "hash", ModuleMemoria.ECOLE);
         when(utilisateurRepository.findById(utilisateurId)).thenReturn(Optional.of(utilisateur));
         when(sessionRepository.findByCreateurId(utilisateurId)).thenReturn(List.of());
         when(empreinteVocaleRepository.findByUtilisateurId(utilisateurId)).thenReturn(Optional.empty());
@@ -250,27 +250,9 @@ class GouvernanceDonneesServiceTest {
         assertThat(export.empreinteVocale().presente()).isFalse();
     }
 
-    @Test
-    void exporterDonnees_agrege_les_engagements_de_tous_les_produits_contributeurs() {
-        UUID utilisateurId = UUID.randomUUID();
-        Utilisateur utilisateur = new Utilisateur("jean@test.fr", "hash", ModuleMemoria.ENTREPRISE);
-        ExportDonneesUtilisateur.EngagementExporte engagement = new ExportDonneesUtilisateur.EngagementExporte(
-                UUID.randomUUID(), UUID.randomUUID(), "Rediger le compte-rendu", null, "EN_COURS");
-        when(utilisateurRepository.findById(utilisateurId)).thenReturn(Optional.of(utilisateur));
-        when(sessionRepository.findByCreateurId(utilisateurId)).thenReturn(List.of());
-        when(empreinteVocaleRepository.findByUtilisateurId(utilisateurId)).thenReturn(Optional.empty());
-        when(membreCouloirRepository.findByUtilisateurId(utilisateurId)).thenReturn(List.of());
-        when(exportateurEntreprise.exporterEngagements(utilisateurId)).thenReturn(List.of(engagement));
-
-        ExportDonneesUtilisateur export = gouvernanceDonneesService.exporterDonnees(utilisateurId);
-
-        assertThat(export.engagementsResponsable()).containsExactly(engagement);
-    }
-
     // MembreCouloir n'a aucun point d'injection utile ici (seul
     // getUtilisateurId() est lu par GouvernanceDonneesService.effacerCompte) :
-    // un mock Mockito de la classe concrete suffit, meme pattern que pour
-    // Engagement dans TableauDeBordEntrepriseServiceTest.
+    // un mock Mockito de la classe concrete suffit.
     private static MembreCouloir membre(UUID utilisateurId) {
         MembreCouloir membre = mock(MembreCouloir.class);
         when(membre.getUtilisateurId()).thenReturn(utilisateurId);

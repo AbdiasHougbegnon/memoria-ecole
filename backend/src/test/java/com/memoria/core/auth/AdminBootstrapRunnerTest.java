@@ -20,7 +20,7 @@ class AdminBootstrapRunnerTest {
 
     @Test
     void run_promeut_un_compte_existant_liste_dans_la_config() {
-        Utilisateur utilisateur = new Utilisateur("admin@memoria.fr", "hash", ModuleMemoria.ENTREPRISE);
+        Utilisateur utilisateur = new Utilisateur("admin@memoria.fr", "hash", ModuleMemoria.ECOLE);
         when(utilisateurRepository.findByEmailIgnoreCase("admin@memoria.fr")).thenReturn(Optional.of(utilisateur));
         AdminBootstrapRunner runner = new AdminBootstrapRunner(utilisateurRepository, "admin@memoria.fr");
 
@@ -32,7 +32,7 @@ class AdminBootstrapRunnerTest {
 
     @Test
     void run_ne_fait_rien_si_le_compte_est_deja_admin() {
-        Utilisateur utilisateur = new Utilisateur("admin@memoria.fr", "hash", ModuleMemoria.ENTREPRISE);
+        Utilisateur utilisateur = new Utilisateur("admin@memoria.fr", "hash", ModuleMemoria.ECOLE);
         utilisateur.promouvoirAdmin();
         when(utilisateurRepository.findByEmailIgnoreCase("admin@memoria.fr")).thenReturn(Optional.of(utilisateur));
         AdminBootstrapRunner runner = new AdminBootstrapRunner(utilisateurRepository, "admin@memoria.fr");

@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
-import { connecter, ErreurApi, inscrire, inscrireEcole, obtenirOptionsInscriptionEcole } from '../api'
+import { useNavigate, useSearchParams } from 'react-router-dom'
+import { connecter, creerPremierAdmin, ErreurApi, inscrireEcole, obtenirOptionsInscriptionEcole, premierAdminDisponible } from '../api'
 import { enregistrerSession } from '../auth'
-import { IDENTITES_MODULE } from '../moduleIdentite'
-import type { ModuleMemoria, OptionInscription } from '../types'
+import type { OptionInscription } from '../types'
 
-function messageErreur(e: unknown, mode: 'connexion' | 'inscription'): string {
+type Mode = 'connexion' | 'inscription' | 'premier-admin'
+
+function messageErreur(e: unknown, mode: Mode): string {
   if (e instanceof TypeError) {
     return 'Impossible de joindre le serveur. Verifie que le backend est demarre.'
   }
@@ -16,10 +17,16 @@ function messageErreur(e: unknown, mode: 'connexion' | 'inscription'): string {
     if (mode === 'inscription' && e.status === 409 && e.message.includes('ecole/inscription')) {
       return "Cette combinaison annee/filiere/specialite n'est pas encore disponible. Contacte ton etablissement."
     }
-    if (mode === 'inscription' && e.status === 409) {
+    if (mode === 'premier-admin' && e.status === 403) {
+      return "Code d'installation incorrect. Verifie les journaux du serveur (le code change a chaque demarrage)."
+    }
+    if (mode === 'premier-admin' && e.status === 410) {
+      return 'Un administrateur existe deja. Connecte-toi avec son compte.'
+    }
+    if (mode !== 'connexion' && e.status === 409) {
       return 'Cet email est deja utilise.'
     }
-    if (mode === 'inscription' && e.status === 400) {
+    if (mode !== 'connexion' && e.status === 400) {
       return 'Email invalide ou mot de passe trop court (8 caracteres minimum).'
     }
     if (mode === 'inscription' && e.status === 403) {
@@ -29,23 +36,8 @@ function messageErreur(e: unknown, mode: 'connexion' | 'inscription'): string {
   return 'Une erreur inattendue est survenue. Reessaie.'
 }
 
-function estModuleValide(valeur: string | null): valeur is ModuleMemoria {
-  return valeur === 'ECOLE' || valeur === 'ENTREPRISE'
-}
-
 export function LoginPage() {
-  const [searchParams] = useSearchParams()
-  const moduleParam = searchParams.get('module')
-
-  if (!estModuleValide(moduleParam)) {
-    return <Navigate to="/choix-module" replace />
-  }
-
-  return <FormulaireConnexion module={moduleParam} />
-}
-
-function FormulaireConnexion({ module }: { module: ModuleMemoria }) {
-  const [mode, setMode] = useState<'connexion' | 'inscription'>('connexion')
+  const [mode, setMode] = useState<Mode>('connexion')
   const [email, setEmail] = useState('')
   const [motDePasse, setMotDePasse] = useState('')
   const [erreur, setErreur] = useState<string | null>(null)
@@ -54,18 +46,25 @@ function FormulaireConnexion({ module }: { module: ModuleMemoria }) {
   const [anneeAcademique, setAnneeAcademique] = useState('')
   const [filiere, setFiliere] = useState('')
   const [specialite, setSpecialite] = useState('')
+  const [premierAdminPossible, setPremierAdminPossible] = useState(false)
+  const [codeInstallation, setCodeInstallation] = useState('')
+  const [parametres] = useSearchParams()
+  const sessionExpiree = parametres.has('expiree')
   const navigate = useNavigate()
-  const identite = IDENTITES_MODULE[module]
-  const inscriptionEcole = module === 'ECOLE' && mode === 'inscription'
+  const inscription = mode === 'inscription'
+
+  useEffect(() => {
+    premierAdminDisponible().then(setPremierAdminPossible).catch(() => {})
+  }, [])
 
   // Le fichier importe par l'etablissement (voir docs/phases/phase-17a-import-matieres.md)
   // peuple ces options -- recuperees uniquement quand elles deviennent utiles,
   // pas a chaque chargement de l'ecran de connexion.
   useEffect(() => {
-    if (inscriptionEcole && options === null) {
+    if (inscription && options === null) {
       obtenirOptionsInscriptionEcole().then(setOptions).catch(() => setOptions([]))
     }
-  }, [inscriptionEcole, options])
+  }, [inscription, options])
 
   const annees = useMemo(
     () => [...new Set((options ?? []).map((o) => o.anneeAcademique))],
@@ -87,15 +86,16 @@ function FormulaireConnexion({ module }: { module: ModuleMemoria }) {
     setErreur(null)
     setEnCours(true)
     try {
-      // La connexion ne transmet jamais le module choisi sur cet ecran : le
-      // module reel du compte vient toujours du serveur (voir enregistrerSession),
-      // ce qui rend silencieux le cas d'un compte qui se connecte depuis le
-      // "mauvais" ecran -- il atterrit simplement dans son propre module.
+      if (mode === 'premier-admin') {
+        enregistrerSession(await creerPremierAdmin(codeInstallation, email, motDePasse))
+        // Etape suivante d'une installation neuve : sans classe importee,
+        // personne d'autre ne peut s'inscrire.
+        navigate('/import-matieres')
+        return
+      }
       const auth = mode === 'connexion'
         ? await connecter(email, motDePasse)
-        : inscriptionEcole
-          ? await inscrireEcole(email, motDePasse, anneeAcademique, filiere, specialite)
-          : await inscrire(email, motDePasse, module)
+        : await inscrireEcole(email, motDePasse, anneeAcademique, filiere, specialite)
       enregistrerSession(auth)
       navigate('/')
     } catch (e) {
@@ -115,23 +115,20 @@ function FormulaireConnexion({ module }: { module: ModuleMemoria }) {
       >
         <div className="flex items-center gap-3">
           <div className="flex h-9 w-9 items-center justify-center rounded-[11px] bg-white text-xl font-extrabold" style={{ color: 'var(--color-brand)' }}>M</div>
-          <span className="text-xl font-bold tracking-tight">{identite.nomProduit}</span>
+          <span className="text-xl font-bold tracking-tight">Memoria Ecole</span>
         </div>
         <div className="max-w-md">
-          <div className="text-[30px] font-bold leading-tight tracking-tight">{identite.descriptif}</div>
+          <div className="text-[30px] font-bold leading-tight tracking-tight">Resumes de cours, notions et couloirs de classe.</div>
         </div>
         <div />
       </div>
 
       <div className="flex flex-1 items-center justify-center p-10">
         <div className="w-full max-w-sm">
-          <Link to="/choix-module" className="mb-6 inline-block text-sm" style={{ color: 'var(--color-ink-muted)' }}>
-            &larr; Choisir un autre espace
-          </Link>
           <h1 className="mb-1 text-2xl font-bold tracking-tight">
-            {mode === 'connexion' ? 'Connexion' : 'Creer un compte'}
+            {mode === 'connexion' ? 'Connexion' : inscription ? 'Creer un compte' : 'Premier administrateur'}
           </h1>
-          <p className="mb-7 text-sm" style={{ color: 'var(--color-ink-muted)' }}>{identite.nomProduit}</p>
+          <p className="mb-7 text-sm" style={{ color: 'var(--color-ink-muted)' }}>Memoria Ecole</p>
 
           <div
             className="mb-5 flex rounded-lg p-1 text-sm"
@@ -155,6 +152,12 @@ function FormulaireConnexion({ module }: { module: ModuleMemoria }) {
             </button>
           </div>
 
+          {sessionExpiree && mode === 'connexion' && (
+            <p className="mb-4 rounded-lg px-3.5 py-2.5 text-sm" style={{ background: 'var(--color-warn-wash)' }}>
+              Ta session a expire. Reconnecte-toi pour continuer.
+            </p>
+          )}
+
           <form onSubmit={soumettre} className="flex flex-col gap-3">
             <input
               type="email"
@@ -175,7 +178,24 @@ function FormulaireConnexion({ module }: { module: ModuleMemoria }) {
               className="rounded-lg border px-3.5 py-2.5 text-sm outline-none"
               style={{ borderColor: 'var(--color-border-soft)', background: '#FCFBF9' }}
             />
-            {inscriptionEcole && (
+            {mode === 'premier-admin' && (
+              <>
+                <input
+                  type="text"
+                  required
+                  autoComplete="off"
+                  placeholder="Code d'installation"
+                  value={codeInstallation}
+                  onChange={(e) => setCodeInstallation(e.target.value)}
+                  className="rounded-lg border px-3.5 py-2.5 text-sm outline-none"
+                  style={{ borderColor: 'var(--color-border-soft)', background: '#FCFBF9' }}
+                />
+                <p className="text-xs" style={{ color: 'var(--color-ink-muted)' }}>
+                  Ce code est ecrit dans les journaux du serveur au demarrage (docker compose logs backend).
+                </p>
+              </>
+            )}
+            {inscription && (
               <>
                 <select
                   required
@@ -221,13 +241,24 @@ function FormulaireConnexion({ module }: { module: ModuleMemoria }) {
             {erreur && <p className="text-sm" style={{ color: '#B02631' }}>{erreur}</p>}
             <button
               type="submit"
-              disabled={enCours || (inscriptionEcole && (!anneeAcademique || !filiere))}
+              disabled={enCours || (inscription && (!anneeAcademique || !filiere))}
               className="rounded-lg py-2.5 text-sm font-semibold text-white transition-colors disabled:opacity-50"
               style={{ background: 'var(--color-brand)', boxShadow: '0 2px 10px rgba(75,70,214,.3)' }}
             >
               {enCours ? 'Patiente...' : mode === 'connexion' ? 'Se connecter' : 'Creer le compte'}
             </button>
           </form>
+
+          {premierAdminPossible && mode !== 'premier-admin' && (
+            <button
+              type="button"
+              onClick={() => { setErreur(null); setMode('premier-admin') }}
+              className="mt-5 text-sm font-semibold"
+              style={{ color: 'var(--color-brand)' }}
+            >
+              Premiere installation ? Creer le compte administrateur
+            </button>
+          )}
         </div>
       </div>
     </div>

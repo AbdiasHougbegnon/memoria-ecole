@@ -34,12 +34,12 @@ import java.util.UUID;
 // controleur orchestre les deux etapes (voir GouvernanceDonneesController) --
 // c'est exactement le role d'un controleur ("orchestrent, ne decident pas").
 //
-// Les donnees specifiques a un produit (Ecole, Entreprise) sont effacees et
+// Les donnees specifiques a un produit (Ecole aujourd'hui) sont effacees et
 // exportees via EffaceurDonneesUtilisateurPort/ExportateurDonneesUtilisateurPort,
 // implementes par chaque produit et collectes automatiquement par Spring --
-// ce service core ne connait plus aucun type Ecole/Entreprise concret (voir
+// ce service core ne connait plus aucun type de produit concret (voir
 // audit du 2026-07-27, avant cette extraction il importait directement
-// SeanceTutorat, Engagement, ResumeCours, etc.).
+// SeanceTutorat, ResumeCours, etc.).
 @Service
 public class GouvernanceDonneesService {
 
@@ -179,10 +179,6 @@ public class GouvernanceDonneesService {
                 .map(this::exporterSession)
                 .toList();
 
-        List<ExportDonneesUtilisateur.EngagementExporte> engagements = exportateursProduits.stream()
-                .flatMap(exportateur -> exportateur.exporterEngagements(utilisateurId).stream())
-                .toList();
-
         ExportDonneesUtilisateur.EmpreinteVocaleExportee empreinte = empreinteVocaleRepository.findByUtilisateurId(utilisateurId)
                 .map(this::exporterEmpreinte)
                 .orElse(new ExportDonneesUtilisateur.EmpreinteVocaleExportee(false, null));
@@ -213,7 +209,7 @@ public class GouvernanceDonneesService {
 
         return new ExportDonneesUtilisateur(
                 utilisateur.getId(), utilisateur.getEmail(), utilisateur.getNom(), utilisateur.getDateCreation(),
-                utilisateur.getModule(), sessions, engagements, empreinte, seancesTutorat, maitrises, tentativesQcm, couloirs
+                utilisateur.getModule(), sessions, empreinte, seancesTutorat, maitrises, tentativesQcm, couloirs
         );
     }
 
@@ -227,13 +223,6 @@ public class GouvernanceDonneesService {
                 .map((Resume r) -> new ExportDonneesUtilisateur.ResumeExporte(r.getType().name(), r.getTexteResume()))
                 .toList();
 
-        // Au plus un produit repond present pour une session donnee (Ecole XOR
-        // Entreprise) -- voir ExportateurDonneesUtilisateurPort.
-        String compteRendu = exportateursProduits.stream()
-                .map(exportateur -> exportateur.exporterCompteRenduSession(session.getId()))
-                .flatMap(Optional::stream)
-                .findFirst().orElse(null);
-
         String resumeCours = exportateursProduits.stream()
                 .map(exportateur -> exportateur.exporterResumeCoursSession(session.getId()))
                 .flatMap(Optional::stream)
@@ -241,7 +230,7 @@ public class GouvernanceDonneesService {
 
         return new ExportDonneesUtilisateur.SessionExportee(
                 session.getId(), session.getTitre(), session.getDateCreation(), session.getCouloirId(),
-                transcriptionComplete, resumes, compteRendu, resumeCours
+                transcriptionComplete, resumes, resumeCours
         );
     }
 

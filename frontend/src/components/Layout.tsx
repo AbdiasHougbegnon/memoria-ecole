@@ -1,25 +1,15 @@
 import type { ReactNode } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { deconnecter, estAdminConnecte, obtenirEmailConnecte, obtenirModuleConnecte } from '../auth'
-import { IDENTITES_MODULE } from '../moduleIdentite'
+import { deconnecter, estAdminConnecte, obtenirEmailConnecte } from '../auth'
 
 // Icones et structure de sidebar reprises de docs/maquette-initiale.html
 // (prototype pre-Phase 1) : logo, bouton "Nouvelle session", nav commune,
-// section specifique au module actif, profil + deconnexion en bas.
+// section Ecole, profil + deconnexion en bas.
 function IconeEcole() {
   return (
     <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
       <path d="M8 2 L15 5.5 L8 9 L1 5.5 Z" fill="currentColor" />
       <path d="M4 7.5 V11 C4 11 5.5 12.5 8 12.5 C10.5 12.5 12 11 12 11 V7.5" stroke="currentColor" strokeWidth="1.4" fill="none" />
-    </svg>
-  )
-}
-
-function IconeEntreprise() {
-  return (
-    <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-      <rect x="2" y="5" width="12" height="9" rx="1.4" stroke="currentColor" strokeWidth="1.4" />
-      <path d="M6 5 V3.5 C6 3 6.3 2.5 7 2.5 H9 C9.7 2.5 10 3 10 3.5 V5" stroke="currentColor" strokeWidth="1.4" fill="none" />
     </svg>
   )
 }
@@ -84,27 +74,6 @@ function IconeTuteurDeCours() {
   )
 }
 
-function IconeEngagements() {
-  return (
-    <svg width="17" height="17" viewBox="0 0 18 18" fill="none">
-      <rect x="3" y="2.5" width="12" height="13" rx="1.6" stroke="currentColor" strokeWidth="1.5" />
-      <path d="M6 7 L7.5 8.5 L10.5 5.5" stroke="currentColor" strokeWidth="1.5" fill="none" strokeLinecap="round" strokeLinejoin="round" />
-      <line x1="6" y1="11.5" x2="12" y2="11.5" stroke="currentColor" strokeWidth="1.4" />
-    </svg>
-  )
-}
-
-function IconeTableauDeBord() {
-  return (
-    <svg width="17" height="17" viewBox="0 0 18 18" fill="none">
-      <rect x="2.5" y="2.5" width="6" height="6" rx="1.6" fill="currentColor" />
-      <rect x="9.5" y="2.5" width="6" height="6" rx="1.6" fill="currentColor" opacity=".55" />
-      <rect x="2.5" y="9.5" width="6" height="6" rx="1.6" fill="currentColor" opacity=".55" />
-      <rect x="9.5" y="9.5" width="6" height="6" rx="1.6" fill="currentColor" opacity=".35" />
-    </svg>
-  )
-}
-
 function IconeReglages() {
   return (
     <svg width="17" height="17" viewBox="0 0 18 18" fill="none">
@@ -153,11 +122,6 @@ function LienNav({ to, actif, children }: { to: string; actif: boolean; children
 }
 
 export function Layout({ children }: { children: ReactNode }) {
-  // Repli defensif sur ENTREPRISE : ne devrait pas se produire, RouteProtegee
-  // garantit deja une session authentifiee (donc un module persiste) avant de
-  // rendre ce composant.
-  const module = obtenirModuleConnecte() ?? 'ENTREPRISE'
-  const identite = IDENTITES_MODULE[module]
   const navigate = useNavigate()
   const location = useLocation()
   const email = obtenirEmailConnecte() ?? ''
@@ -183,8 +147,8 @@ export function Layout({ children }: { children: ReactNode }) {
           className="mb-3.5 flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold"
           style={{ background: '#fff', color: 'var(--color-brand)', boxShadow: '0 1px 3px rgba(20,18,15,.12)' }}
         >
-          {module === 'ECOLE' ? <IconeEcole /> : <IconeEntreprise />}
-          {identite.nomProduit.replace('Memoria ', '')}
+          <IconeEcole />
+          Ecole
         </div>
 
         <button
@@ -208,44 +172,24 @@ export function Layout({ children }: { children: ReactNode }) {
           </LienNav>
           <LienNav to="/couloirs" actif={location.pathname.startsWith('/couloirs')}>
             <IconeCouloirs />
-            {identite.libelleCouloirs}
+            Couloirs de classe
           </LienNav>
 
-          {module === 'ENTREPRISE' && (
-            <>
-              <div className="px-2.5 pt-3.5 pb-1.5 text-[10px] font-bold uppercase tracking-wide" style={{ color: 'var(--color-ink-faint-2)' }}>
-                Entreprise
-              </div>
-              <LienNav to="/engagements" actif={location.pathname === '/engagements'}>
-                <IconeEngagements />
-                Engagements
-              </LienNav>
-              <LienNav to="/tableau-de-bord" actif={location.pathname === '/tableau-de-bord'}>
-                <IconeTableauDeBord />
-                Tableau de bord
-              </LienNav>
-            </>
-          )}
-
-          {module === 'ECOLE' && (
-            <>
-              <div className="px-2.5 pt-3.5 pb-1.5 text-[10px] font-bold uppercase tracking-wide" style={{ color: 'var(--color-ink-faint-2)' }}>
-                Ecole
-              </div>
-              <LienNav to="/tutorat" actif={location.pathname === '/tutorat'}>
-                <IconeEtudier />
-                Etudier
-              </LienNav>
-              <LienNav to="/revision" actif={location.pathname === '/revision'}>
-                <IconeRevision />
-                S'entrainer
-              </LienNav>
-              <LienNav to="/tuteur-de-cours" actif={location.pathname === '/tuteur-de-cours'}>
-                <IconeTuteurDeCours />
-                Tuteur de cours
-              </LienNav>
-            </>
-          )}
+          <div className="px-2.5 pt-3.5 pb-1.5 text-[10px] font-bold uppercase tracking-wide" style={{ color: 'var(--color-ink-faint-2)' }}>
+            Ecole
+          </div>
+          <LienNav to="/tutorat" actif={location.pathname === '/tutorat'}>
+            <IconeEtudier />
+            Etudier
+          </LienNav>
+          <LienNav to="/revision" actif={location.pathname === '/revision'}>
+            <IconeRevision />
+            S'entrainer
+          </LienNav>
+          <LienNav to="/tuteur-de-cours" actif={location.pathname === '/tuteur-de-cours'}>
+            <IconeTuteurDeCours />
+            Tuteur de cours
+          </LienNav>
 
           {estAdminConnecte() && (
             <>
@@ -270,7 +214,7 @@ export function Layout({ children }: { children: ReactNode }) {
           type="button"
           onClick={() => {
             deconnecter()
-            navigate('/choix-module')
+            navigate('/connexion')
           }}
           className="mt-3 flex items-center gap-2.5 rounded-xl border p-2 text-left transition-colors"
           style={{ borderColor: 'var(--color-border-soft)', background: '#FBFAF7' }}

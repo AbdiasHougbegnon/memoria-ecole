@@ -8,8 +8,8 @@ import java.util.UUID;
 import java.util.function.Function;
 
 // Construit, a partir des transcriptions d'une session, un texte etiquete
-// par locuteur a soumettre a une IA generative (compte rendu, resume) --
-// corrige un ecart reel : les generateurs (GenerateurCompteRenduAzureOpenAI)
+// par locuteur a soumettre a une IA generative (resume) --
+// corrige un ecart reel : les generateurs (ex. GenerateurResumeAzureOpenAI)
 // demandaient a l'IA de reutiliser des reperes "Intervenant N", mais
 // recevaient jusqu'ici le texte brut concatene (Transcription.getTexte,
 // sans aucune etiquette de locuteur) : l'IA n'avait donc jamais l'info
@@ -18,9 +18,7 @@ import java.util.function.Function;
 //
 // Quand un segment a ete identifie (reconnaissance de locuteur recurrente,
 // voir IdentificationLocuteurService), son vrai nom est utilise comme
-// etiquette -- ce qui permet ensuite a EngagementService de resoudre
-// precisement le responsable d'une action, au lieu de notifier tous les
-// participants de la session. Un segment non identifie recoit une etiquette
+// etiquette. Un segment non identifie recoit une etiquette
 // "Intervenant X" stable au sein d'un seul appel (A, B, C...) : locale a ce
 // texte, jamais une identite globale (voir la limite documentee dans
 // IdentificationLocuteurService -- aucune continuite n'est supposee au-dela

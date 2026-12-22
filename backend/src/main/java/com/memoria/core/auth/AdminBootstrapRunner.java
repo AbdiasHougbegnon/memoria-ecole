@@ -5,6 +5,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
+import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 
 import java.util.Arrays;
@@ -21,6 +22,7 @@ import java.util.stream.Collectors;
 // ne retrograde jamais personne automatiquement (aucune retrogradation en
 // libre-service, coherent avec docs/gouvernance-donnees.md).
 @Component
+@Order(0) // avant PremierAdminService, qui verifie ensuite s'il manque un admin
 public class AdminBootstrapRunner implements ApplicationRunner {
 
     private static final Logger LOG = LoggerFactory.getLogger(AdminBootstrapRunner.class);

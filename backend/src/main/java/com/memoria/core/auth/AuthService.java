@@ -59,6 +59,19 @@ public class AuthService {
         return AuthResponse.depuis(utilisateur, jwtService.genererToken(utilisateur));
     }
 
+    // Reserve a PremierAdminService, qui verifie le code d'installation. Pas de
+    // restriction de domaine : l'operateur de l'instance n'a pas forcement une
+    // adresse de l'etablissement.
+    AuthResponse creerAdmin(String email, String motDePasse) {
+        if (utilisateurRepository.existsByEmail(email)) {
+            throw new EmailDejaUtiliseException(email);
+        }
+        Utilisateur utilisateur = new Utilisateur(email, passwordEncoder.encode(motDePasse), ModuleMemoria.ECOLE);
+        utilisateur.promouvoirAdmin();
+        utilisateur = utilisateurRepository.save(utilisateur);
+        return AuthResponse.depuis(utilisateur, jwtService.genererToken(utilisateur));
+    }
+
     public AuthResponse connecter(String email, String motDePasse) {
         Utilisateur utilisateur = utilisateurRepository.findByEmail(email)
                 .orElseThrow(IdentifiantsInvalidesException::new);

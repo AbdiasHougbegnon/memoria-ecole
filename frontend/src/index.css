@@ -1,9 +1,7 @@
 @import "tailwindcss";
 
 /* Palette et typographie reprises de docs/maquette-initiale.html (prototype
-   pre-Phase 1) : une seule identite de marque pour les deux modules, la
-   distinction Ecole/Entreprise se fait par le contenu de la nav, pas par la
-   couleur. */
+   pre-Phase 1) : identite de marque de Memoria Ecole. */
 @theme {
   --font-sans: "Hanken Grotesk", system-ui, -apple-system, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, monospace;

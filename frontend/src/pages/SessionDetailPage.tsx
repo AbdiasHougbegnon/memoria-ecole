@@ -11,10 +11,8 @@ import {
   obtenirTranscriptions,
   televerserDocument,
 } from '../api'
-import { obtenirModuleConnecte } from '../auth'
 import { redimensionnerImageSiNecessaire } from '../redimensionnerImage'
 import type { DocumentItem, Resume, ResumeType, Session, TranscriptionSegment } from '../types'
-import { SessionDetailEntreprise } from './SessionDetailEntreprise'
 import { SessionDetailEcole } from './SessionDetailEcole'
 import { TranscriptionListe } from '../components/TranscriptionListe'
 
@@ -91,7 +89,6 @@ function ContenuResume({ resume, onVoirSources }: { resume: Resume; onVoirSource
 
 export function SessionDetailPage() {
   const { id } = useParams<{ id: string }>()
-  const module = obtenirModuleConnecte()
   const [session, setSession] = useState<Session | null>(null)
   const [transcriptions, setTranscriptions] = useState<TranscriptionSegment[]>([])
   const [resumesParType, setResumesParType] = useState<Partial<Record<ResumeType, Resume | null>>>({})
@@ -180,8 +177,8 @@ export function SessionDetailPage() {
     }
   }
 
-  // Drill-down resume/compte-rendu -> transcription : la page est un scroll
-  // continu (pas d'onglets routes entre Resume/Compte-rendu/Transcription),
+  // Drill-down resume -> transcription : la page est un scroll
+  // continu (pas d'onglets routes entre Resume/Transcription),
   // un simple scroll + surbrillance temporaire suffit.
   function voirPassagesSource(numeros: number[]) {
     if (numeros.length === 0) return
@@ -330,8 +327,7 @@ export function SessionDetailPage() {
             {resumeOnglet && <ContenuResume resume={resumeOnglet} onVoirSources={voirPassagesSource} />}
           </section>
 
-          {module === 'ENTREPRISE' && <SessionDetailEntreprise sessionId={id!} onVoirSources={voirPassagesSource} />}
-          {module === 'ECOLE' && <SessionDetailEcole sessionId={id!} onVoirSources={voirPassagesSource} />}
+          <SessionDetailEcole sessionId={id!} onVoirSources={voirPassagesSource} />
 
           <section>
             <SectionTitre>Transcription</SectionTitre>

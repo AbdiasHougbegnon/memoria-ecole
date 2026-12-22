@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
-import { creerSession, envoyerChunk, listerCouloirs, listerMatieresParCouloir, listerNumerosChunksRecus, obtenirSession, obtenirTranscriptions, rattacherMatiereSession, terminerSession } from '../api'
+import { connecter, creerSession, envoyerChunk, ErreurApi, listerCouloirs, listerMatieresParCouloir, listerNumerosChunksRecus, obtenirSession, obtenirTranscriptions, rattacherMatiereSession, suspendreRedirectionConnexion, terminerSession } from '../api'
+import { enregistrerSession, obtenirEmailConnecte, obtenirToken } from '../auth'
 import { convertirBlobEnWav } from '../audioWav'
-import { obtenirModuleConnecte } from '../auth'
 import { TranscriptionListe } from './TranscriptionListe'
 import type { Couloir, Matiere, TranscriptionSegment } from '../types'
 
@@ -32,6 +32,11 @@ function lireSessionActiveSauvegardee(): SessionActiveSauvegardee | null {
   }
 }
 
+// Un 401 recu avec un jeton deja remplace entre-temps n'est pas une expiration.
+function estSessionExpiree(e: unknown, tokenUtilise: string | null): boolean {
+  return e instanceof ErreurApi && e.status === 401 && obtenirToken() === tokenUtilise
+}
+
 export function Recorder({ onSessionTerminee }: RecorderProps) {
   const [enregistrement, setEnregistrement] = useState(false)
   const [titre, setTitre] = useState('')
@@ -41,8 +46,10 @@ export function Recorder({ onSessionTerminee }: RecorderProps) {
   const [matieres, setMatieres] = useState<Matiere[]>([])
   const [matiereId, setMatiereId] = useState('')
   const [consentementEnregistrement, setConsentementEnregistrement] = useState(false)
-  const estModuleEcole = obtenirModuleConnecte() === 'ECOLE'
   const [connexionInstable, setConnexionInstable] = useState(false)
+  const [sessionExpiree, setSessionExpiree] = useState(false)
+  const [motDePasse, setMotDePasse] = useState('')
+  const [erreurReconnexion, setErreurReconnexion] = useState<string | null>(null)
   const [sessionInterrompue, setSessionInterrompue] = useState<SessionActiveSauvegardee | null>(null)
   const [transcriptions, setTranscriptions] = useState<TranscriptionSegment[]>([])
   const derouleurTranscriptionRef = useRef<HTMLDivElement | null>(null)
@@ -51,17 +58,17 @@ export function Recorder({ onSessionTerminee }: RecorderProps) {
     listerCouloirs().then(setCouloirs).catch(() => {})
   }, [])
 
-  // Le select matiere n'a de sens qu'en module Ecole : les matieres importees
-  // (voir docs/phases/phase-17a-import-matieres.md) sont deja disponibles des
-  // qu'un couloir est choisi, sans que l'etudiant n'ait a les saisir.
+  // Les matieres importees (voir docs/phases/phase-17a-import-matieres.md) sont
+  // deja disponibles des qu'un couloir est choisi, sans que l'etudiant n'ait a
+  // les saisir.
   useEffect(() => {
     setMatiereId('')
-    if (!estModuleEcole || !couloirId) {
+    if (!couloirId) {
       setMatieres([])
       return
     }
     listerMatieresParCouloir(couloirId).then(setMatieres).catch(() => setMatieres([]))
-  }, [couloirId, estModuleEcole])
+  }, [couloirId])
 
   // Reprise apres fermeture d'onglet/navigateur : une session laissee EN_COURS
   // cote serveur (voir localStorage.setItem dans demarrer()) declenche une
@@ -101,7 +108,10 @@ export function Recorder({ onSessionTerminee }: RecorderProps) {
   const recorderRef = useRef<MediaRecorder | null>(null)
   const minuteurRef = useRef<number | null>(null)
   const arretDemandeRef = useRef(false)
-  const dernierEnvoiRef = useRef<Promise<void>>(Promise.resolve())
+  const envoisRef = useRef<Promise<void>>(Promise.resolve())
+  const attentesReconnexionRef = useRef<(() => void)[]>([])
+
+  useEffect(() => () => suspendreRedirectionConnexion(false), [])
 
   // Affichage en direct : le moteur transcrit deja chaque chunk en tache de
   // fond des sa reception, on interroge donc periodiquement l'endpoint
@@ -113,11 +123,14 @@ export function Recorder({ onSessionTerminee }: RecorderProps) {
 
     let annule = false
     const charger = () => {
+      const token = obtenirToken()
       obtenirTranscriptions(sessionId)
         .then((t) => {
           if (!annule) setTranscriptions(t)
         })
-        .catch(() => {})
+        .catch((e) => {
+          if (!annule && estSessionExpiree(e, token)) setSessionExpiree(true)
+        })
     }
 
     charger()
@@ -140,6 +153,38 @@ export function Recorder({ onSessionTerminee }: RecorderProps) {
     })
   }
 
+  // Session de connexion expiree (24 h) en plein enregistrement : l'appel
+  // patiente jusqu'a la reconnexion sur place, puis repart avec le nouveau jeton.
+  async function avecReconnexion<T>(appel: () => Promise<T>): Promise<T> {
+    for (;;) {
+      const token = obtenirToken()
+      try {
+        return await appel()
+      } catch (e) {
+        if (!(e instanceof ErreurApi) || e.status !== 401) throw e
+        if (estSessionExpiree(e, token)) {
+          setSessionExpiree(true)
+          await new Promise<void>((resolve) => attentesReconnexionRef.current.push(resolve))
+        }
+      }
+    }
+  }
+
+  async function reconnecter(e: React.FormEvent) {
+    e.preventDefault()
+    setErreurReconnexion(null)
+    try {
+      enregistrerSession(await connecter(obtenirEmailConnecte() ?? '', motDePasse))
+      setMotDePasse('')
+      setSessionExpiree(false)
+      attentesReconnexionRef.current.splice(0).forEach((reprendreAppel) => reprendreAppel())
+    } catch (e) {
+      setErreurReconnexion(
+        e instanceof ErreurApi && e.status === 401 ? 'Mot de passe incorrect.' : 'Reconnexion impossible pour le moment. Reessaie.',
+      )
+    }
+  }
+
   // Coupure reseau pendant une session : le segment patiente et est
   // retente avec un backoff exponentiel plutot que d'etre perdu
   // silencieusement (comportement precedent).
@@ -147,7 +192,7 @@ export function Recorder({ onSessionTerminee }: RecorderProps) {
     for (let tentative = 0; tentative < MAX_TENTATIVES_ENVOI; tentative++) {
       await attendreReconnexion()
       try {
-        await envoyerChunk(sessionId, numero, audio)
+        await avecReconnexion(() => envoyerChunk(sessionId, numero, audio))
         setConnexionInstable(false)
         return
       } catch (e) {
@@ -180,11 +225,15 @@ export function Recorder({ onSessionTerminee }: RecorderProps) {
       if (evenement.data.size === 0 || !sessionId) return
       const numero = numeroChunkRef.current
       numeroChunkRef.current += 1
-      dernierEnvoiRef.current = convertirBlobEnWav(evenement.data)
+      const envoi = convertirBlobEnWav(evenement.data)
         .then((wav) => envoyerChunkAvecRetry(sessionId, numero, wav))
         .catch((e) => {
           console.error('Echec de la conversion du chunk', numero, e)
         })
+      // Tous les envois, pas seulement le dernier : apres une attente, un
+      // segment plus ancien peut arriver apres lui, et serait refuse si la
+      // session etait deja terminee.
+      envoisRef.current = Promise.all([envoisRef.current, envoi]).then(() => {})
     }
 
     recorder.onstop = () => {
@@ -209,13 +258,15 @@ export function Recorder({ onSessionTerminee }: RecorderProps) {
     setEnregistrement(false)
     if (!sessionId) return
 
-    await dernierEnvoiRef.current
+    await envoisRef.current
     try {
-      await terminerSession(sessionId)
+      await avecReconnexion(() => terminerSession(sessionId))
       localStorage.removeItem(CLE_SESSION_ACTIVE)
       onSessionTerminee(sessionId)
     } catch {
       setErreur('Impossible de terminer la session.')
+    } finally {
+      suspendreRedirectionConnexion(false)
     }
   }
 
@@ -251,6 +302,8 @@ export function Recorder({ onSessionTerminee }: RecorderProps) {
       sessionIdRef.current = id
       numeroChunkRef.current = 0
       streamRef.current = stream
+      envoisRef.current = Promise.resolve()
+      suspendreRedirectionConnexion(true)
       arretDemandeRef.current = false
       setTranscriptions([])
       setEnregistrement(true)
@@ -277,6 +330,8 @@ export function Recorder({ onSessionTerminee }: RecorderProps) {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
       sessionIdRef.current = sessionId
       streamRef.current = stream
+      envoisRef.current = Promise.resolve()
+      suspendreRedirectionConnexion(true)
       arretDemandeRef.current = false
       setTitre(titreSauve)
       setCouloirId(couloirSauve ?? '')
@@ -352,7 +407,7 @@ export function Recorder({ onSessionTerminee }: RecorderProps) {
             />
           </div>
 
-          {(couloirs.length > 0 || (estModuleEcole && matieres.length > 0)) && (
+          {(couloirs.length > 0 || matieres.length > 0) && (
             <div className="mt-3 grid gap-3 sm:grid-cols-2">
               {couloirs.length > 0 && (
                 <div>
@@ -374,7 +429,7 @@ export function Recorder({ onSessionTerminee }: RecorderProps) {
                   </select>
                 </div>
               )}
-              {estModuleEcole && matieres.length > 0 && (
+              {matieres.length > 0 && (
                 <div>
                   <label className="mb-1.5 block text-xs font-semibold" style={{ color: 'var(--color-ink-muted)' }}>
                     Matiere
@@ -439,6 +494,38 @@ export function Recorder({ onSessionTerminee }: RecorderProps) {
         <p className="mt-2 text-sm font-semibold" style={{ color: 'var(--color-warn)' }}>
           Connexion instable - les segments sont mis en attente et seront renvoyes automatiquement.
         </p>
+      )}
+      {sessionExpiree && (
+        <form
+          onSubmit={reconnecter}
+          className="mt-3 flex flex-col gap-2 rounded-lg border px-3.5 py-3 text-sm"
+          style={{ borderColor: 'var(--color-warn)', background: 'var(--color-warn-wash)' }}
+        >
+          <span>
+            Ta session de connexion a expire. L&apos;audio est garde en attente : ne ferme pas cette page et saisis
+            ton mot de passe pour reprendre l&apos;envoi.
+          </span>
+          <div className="flex gap-2">
+            <input
+              type="password"
+              required
+              autoComplete="current-password"
+              placeholder="Mot de passe"
+              value={motDePasse}
+              onChange={(e) => setMotDePasse(e.target.value)}
+              className="flex-1 rounded-lg border bg-white px-3 py-1.5 text-sm outline-none"
+              style={{ borderColor: 'var(--color-border-soft)' }}
+            />
+            <button
+              type="submit"
+              className="rounded-lg px-3 py-1.5 text-xs font-semibold text-white"
+              style={{ background: 'var(--color-brand)' }}
+            >
+              Se reconnecter
+            </button>
+          </div>
+          {erreurReconnexion && <span style={{ color: '#B02631' }}>{erreurReconnexion}</span>}
+        </form>
       )}
       {enregistrement && (
         <div ref={derouleurTranscriptionRef} className="mt-3 max-h-72 overflow-y-auto">

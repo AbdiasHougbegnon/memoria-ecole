@@ -47,6 +47,16 @@ public class GestionnaireExceptionsApi {
     public void gererDomaineEmailNonAutorise() {
     }
 
+    @ExceptionHandler(com.memoria.core.auth.CodeInstallationInvalideException.class)
+    @ResponseStatus(HttpStatus.FORBIDDEN)
+    public void gererCodeInstallationInvalide() {
+    }
+
+    @ExceptionHandler(com.memoria.core.auth.PremierAdminDejaCreeException.class)
+    @ResponseStatus(HttpStatus.GONE)
+    public void gererPremierAdminDejaCree() {
+    }
+
     @ExceptionHandler(com.memoria.core.auth.IdentifiantsInvalidesException.class)
     @ResponseStatus(HttpStatus.UNAUTHORIZED)
     public void gererIdentifiantsInvalides() {

@@ -18,7 +18,6 @@ public record ExportDonneesUtilisateur(
         Instant dateCreation,
         ModuleMemoria module,
         List<SessionExportee> sessions,
-        List<EngagementExporte> engagementsResponsable,
         EmpreinteVocaleExportee empreinteVocale,
         List<SeanceTutoratExportee> seancesTutorat,
         List<MaitriseNotionExportee> maitrisesNotions,
@@ -32,15 +31,11 @@ public record ExportDonneesUtilisateur(
             UUID couloirId,
             String transcriptionComplete,
             List<ResumeExporte> resumes,
-            String compteRendu,
             String resumeCours
     ) {
     }
 
     public record ResumeExporte(String type, String texte) {
-    }
-
-    public record EngagementExporte(UUID id, UUID sessionId, String description, String echeance, String statut) {
     }
 
     public record EmpreinteVocaleExportee(boolean presente, Instant dateConsentement) {

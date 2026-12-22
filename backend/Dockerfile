@@ -27,7 +27,7 @@ HEALTHCHECK --interval=15s --timeout=5s --start-period=40s --retries=5 \
 # Valeurs de repli : si prometheus/tempo/grafana ne tournent pas (dev local
 # partiel, ou build CI qui ne lance jamais le conteneur), l'agent OTel degrade
 # gracieusement -- retries silencieux en arriere-plan sur echec d'export OTLP,
-# jamais de crash au demarrage (meme doctrine que EnvoyeurEmailSmtp / clients
+# jamais de crash au demarrage (meme doctrine que les clients
 # Azure : absence de destination = log, pas d'exception). OTEL_METRICS_EXPORTER=none
 # evite une double emission de metriques : Micrometer/Prometheus (actuator)
 # reste la seule source de metriques, l'agent ne sert qu'aux traces.

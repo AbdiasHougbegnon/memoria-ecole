@@ -1,10 +1,9 @@
 package com.memoria.core.auth;
 
-// Concept de moteur generique : le moteur ne connait ni "entreprise" ni
-// "ecole" en soi (cf. Couloir/MembreCouloir), mais un compte Utilisateur
-// doit savoir a quel produit il appartient pour router la connexion et
-// restreindre l'acces aux endpoints propres a chaque produit.
+// Produit auquel appartient un compte. Une seule valeur depuis le retrait du
+// module Entreprise : conservee parce que la colonne utilisateurs.module est
+// NOT NULL dans les bases existantes et que ddl-auto=update ne supprime jamais
+// de colonne -- la retirer demande une vraie migration.
 public enum ModuleMemoria {
-    ECOLE,
-    ENTREPRISE
+    ECOLE
 }

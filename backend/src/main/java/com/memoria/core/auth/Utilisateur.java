@@ -33,16 +33,15 @@ public class Utilisateur {
     @Column
     private String nom;
 
-    // Produit auquel ce compte appartient (choisi a l'inscription, jamais
-    // modifiable ensuite dans ce lot). Determine le routage frontend et les
-    // autorisations backend (voir SecurityConfig) -- pas un concept du
-    // moteur lui-meme (cf. Couloir), mais une propriete du compte.
+    // Produit auquel ce compte appartient (toujours ECOLE, voir ModuleMemoria).
+    // Utilise par les autorisations backend (voir SecurityConfig).
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private ModuleMemoria module;
 
     // Accorde uniquement via la liste memoria.admin.emails-autorises (voir
-    // AuthService et AdminBootstrapRunner) -- jamais de promotion en libre-service.
+    // AuthService et AdminBootstrapRunner) ou le code de premiere installation
+    // (voir PremierAdminService) -- jamais de promotion en libre-service.
     @Column(name = "est_admin", nullable = false)
     private boolean estAdmin;
 

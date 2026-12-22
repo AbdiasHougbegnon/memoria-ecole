@@ -55,23 +55,6 @@ export interface DocumentItem {
   dateCreation: string
 }
 
-export type StatutCompteRendu = 'REUSSI' | 'ECHEC'
-
-export interface ActionCompteRendu {
-  description: string
-  responsable: string | null
-  echeance: string | null
-}
-
-export interface CompteRendu {
-  synthese: string | null
-  decisions: string[]
-  actions: ActionCompteRendu[]
-  segmentsSources: number[]
-  statut: StatutCompteRendu
-  dateCreation: string
-}
-
 export interface RechercheResultat {
   sessionId: string
   titreSession: string
@@ -97,21 +80,6 @@ export interface FilMemoire {
   sessions: SessionSommaire[]
   dateCreation: string
   dateMiseAJour: string
-}
-
-export type StatutEngagement = 'EN_ATTENTE' | 'CONFIRME' | 'REJETE' | 'TERMINE'
-
-export interface Engagement {
-  id: string
-  sessionId: string
-  sessionTitre: string
-  description: string
-  responsable: string | null
-  echeance: string | null
-  dateEcheance: string | null
-  statut: StatutEngagement
-  dateCreation: string
-  dateDerniereMaj: string
 }
 
 export type StatutResumeCours = 'REUSSI' | 'ECHEC'
@@ -233,13 +201,10 @@ export interface TentativeQcm {
   dateMiseAJour: string
 }
 
-export type ModuleMemoria = 'ECOLE' | 'ENTREPRISE'
-
 export interface AuthResponse {
   token: string
   utilisateurId: string
   email: string
-  module: ModuleMemoria
   admin: boolean
 }
 
@@ -295,22 +260,6 @@ export interface EmpreinteVocale {
   id: string | null
   statut: StatutEmpreinteVocale | null
   dateConsentement: string | null
-}
-
-export interface PointTendanceHebdomadaire {
-  debutSemaine: string
-  crees: number
-  termines: number
-}
-
-export interface TableauDeBordEntreprise {
-  total: number
-  parStatut: Partial<Record<StatutEngagement, number>>
-  tauxCompletion: number
-  enRetard: number
-  tauxRejet: number
-  delaiMoyenTraitementJours: number | null
-  tendanceHebdomadaire: PointTendanceHebdomadaire[]
 }
 
 export interface Matiere {

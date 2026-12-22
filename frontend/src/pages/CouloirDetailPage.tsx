@@ -9,7 +9,7 @@ import {
   retirerMembreCouloir,
   supprimerCouloir,
 } from '../api'
-import { obtenirModuleConnecte, obtenirUtilisateurIdConnecte } from '../auth'
+import { obtenirUtilisateurIdConnecte } from '../auth'
 import type { Couloir, MembreCouloir, Session } from '../types'
 
 const LIBELLE_STATUT: Record<Session['statut'], string> = {
@@ -132,15 +132,13 @@ export function CouloirDetailPage() {
             {couloir.nombreMembres} membre(s)
           </div>
         </div>
-        {obtenirModuleConnecte() === 'ECOLE' && (
-          <Link
-            to={`/couloirs/${couloir.id}/matieres`}
-            className="ml-auto rounded-lg px-3.5 py-2 text-xs font-semibold text-white"
-            style={{ background: 'var(--color-brand)' }}
-          >
-            Matieres &amp; tuteur vocal
-          </Link>
-        )}
+        <Link
+          to={`/couloirs/${couloir.id}/matieres`}
+          className="ml-auto rounded-lg px-3.5 py-2 text-xs font-semibold text-white"
+          style={{ background: 'var(--color-brand)' }}
+        >
+          Matieres &amp; tuteur vocal
+        </Link>
       </div>
 
       {erreur && <p className="mt-3 text-sm" style={{ color: '#B02631' }}>{erreur}</p>}

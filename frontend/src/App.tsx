@@ -1,11 +1,10 @@
-import { BrowserRouter, Route, Routes } from 'react-router-dom'
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { SessionsListPage } from './pages/SessionsListPage'
 import { SessionDetailPage } from './pages/SessionDetailPage'
 import { MobileUploadPage } from './pages/MobileUploadPage'
 import { RecherchePage } from './pages/RecherchePage'
 import { FilsMemoirePage } from './pages/FilsMemoirePage'
 import { LoginPage } from './pages/LoginPage'
-import { ChoixModulePage } from './pages/ChoixModulePage'
 import { CouloirsPage } from './pages/CouloirsPage'
 import { CouloirDetailPage } from './pages/CouloirDetailPage'
 import { RejoindreCouloirPage } from './pages/RejoindreCouloirPage'
@@ -28,7 +27,8 @@ function App() {
     <BrowserRouter>
       <div className="min-h-screen">
         <Routes>
-          <Route path="/choix-module" element={<ChoixModulePage />} />
+          {/* Ancien ecran de choix Ecole/Entreprise : garde les liens deja enregistres. */}
+          <Route path="/choix-module" element={<Navigate to="/connexion" replace />} />
           <Route path="/connexion" element={<LoginPage />} />
           {/* Pas de garde d'auth : flux QR code scanne depuis un telephone, sans compte. */}
           <Route path="/mobile/sessions/:id" element={<MobileUploadPage />} />
@@ -42,16 +42,16 @@ function App() {
           <Route path="/couloirs/:id/rejoindre" element={<RouteProtegee><RejoindreCouloirPage /></RouteProtegee>} />
           <Route path="/parametres" element={<RouteProtegee><ParametresCompteePage /></RouteProtegee>} />
           <Route path="/admin" element={<RouteProtegee adminRequis><AdminPage /></RouteProtegee>} />
-          <Route path="/couloirs/:id/matieres" element={<RouteProtegee module="ECOLE"><MatieresPage /></RouteProtegee>} />
-          <Route path="/import-matieres" element={<RouteProtegee module="ECOLE"><ImporterMatieresPage /></RouteProtegee>} />
-          <Route path="/matieres/:id" element={<RouteProtegee module="ECOLE"><MatiereApercuPage /></RouteProtegee>} />
-          <Route path="/matieres/:id/documents" element={<RouteProtegee module="ECOLE"><MatiereDocumentsPage /></RouteProtegee>} />
-          <Route path="/matieres/:id/revision" element={<RouteProtegee module="ECOLE"><MatiereRevisionPage /></RouteProtegee>} />
-          <Route path="/revision" element={<RouteProtegee module="ECOLE"><RevisionMatieresPage /></RouteProtegee>} />
-          <Route path="/tutorat" element={<RouteProtegee module="ECOLE"><TutoratMatieresPage /></RouteProtegee>} />
-          <Route path="/tuteur-de-cours" element={<RouteProtegee module="ECOLE"><TuteurDeCoursMatieresPage /></RouteProtegee>} />
-          <Route path="/seances/:id" element={<RouteProtegee module="ECOLE"><SeanceDetailPage /></RouteProtegee>} />
-          <Route path="/tutorat/:seanceTutoratId" element={<RouteProtegee module="ECOLE"><TuteurVocalPage /></RouteProtegee>} />
+          <Route path="/couloirs/:id/matieres" element={<RouteProtegee><MatieresPage /></RouteProtegee>} />
+          <Route path="/import-matieres" element={<RouteProtegee><ImporterMatieresPage /></RouteProtegee>} />
+          <Route path="/matieres/:id" element={<RouteProtegee><MatiereApercuPage /></RouteProtegee>} />
+          <Route path="/matieres/:id/documents" element={<RouteProtegee><MatiereDocumentsPage /></RouteProtegee>} />
+          <Route path="/matieres/:id/revision" element={<RouteProtegee><MatiereRevisionPage /></RouteProtegee>} />
+          <Route path="/revision" element={<RouteProtegee><RevisionMatieresPage /></RouteProtegee>} />
+          <Route path="/tutorat" element={<RouteProtegee><TutoratMatieresPage /></RouteProtegee>} />
+          <Route path="/tuteur-de-cours" element={<RouteProtegee><TuteurDeCoursMatieresPage /></RouteProtegee>} />
+          <Route path="/seances/:id" element={<RouteProtegee><SeanceDetailPage /></RouteProtegee>} />
+          <Route path="/tutorat/:seanceTutoratId" element={<RouteProtegee><TuteurVocalPage /></RouteProtegee>} />
         </Routes>
       </div>
     </BrowserRouter>

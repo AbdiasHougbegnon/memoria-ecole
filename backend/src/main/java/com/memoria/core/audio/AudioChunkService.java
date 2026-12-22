@@ -57,7 +57,7 @@ public class AudioChunkService {
         return audioChunkRepository.findNumerosSequenceBySessionId(sessionId);
     }
 
-    // Drill-down resume/compte-rendu -> transcription -> audio (voir
+    // Drill-down resume -> transcription -> audio (voir
     // docs/phases/phase-14-drilldown-source-audio.md) : jusqu'ici
     // stockageAudio.lire n'etait appele que par IdentificationLocuteurService,
     // jamais expose en HTTP.
